@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comanda - Brutal Burger</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root { --amarillo:#f5c518; --negro:#0d0d0d; --gris:#1a1a1a; --borde:#333; --blanco:#f5f0e8; --verde:#25d366; --rojo:#e63b2e; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:system-ui,sans-serif; background:var(--negro); color:var(--blanco); min-height:100vh; }
+
+  /* ---------- Pantalla ---------- */
+  .barra { background:var(--gris); border-bottom:3px solid var(--amarillo); padding:12px 16px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  .barra h1 { font-size:1.2rem; color:var(--amarillo); letter-spacing:1px; }
+  .estado { display:flex; align-items:center; gap:8px; font-size:.85rem; color:#aaa; }
+  .punto { width:10px; height:10px; border-radius:50%; background:var(--rojo); }
+  .punto.on { background:var(--verde); box-shadow:0 0 8px var(--verde); }
+  .controles { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  label.auto { display:flex; align-items:center; gap:6px; font-size:.85rem; cursor:pointer; }
+  button { font-family:inherit; cursor:pointer; border:none; border-radius:8px; padding:8px 14px; font-weight:700; }
+  .btn-amarillo { background:var(--amarillo); color:#000; }
+  .btn-gris { background:#2b2b2b; color:var(--blanco); border:1px solid var(--borde); }
+
+  .login { max-width:360px; margin:60px auto; padding:24px; background:var(--gris); border-radius:14px; display:flex; flex-direction:column; gap:12px; }
+  .login h2 { color:var(--amarillo); }
+  .login input { padding:11px; border-radius:8px; border:1px solid var(--borde); background:#2b2b2b; color:var(--blanco); font-size:1rem; }
+  .error { color:var(--rojo); font-size:.85rem; min-height:1em; }
+
+  .lista { padding:16px; display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:14px; }
+  .vacio { grid-column:1/-1; text-align:center; color:#777; padding:60px 0; }
+  .tarjeta { background:var(--gris); border:1px solid var(--borde); border-radius:14px; padding:14px; display:flex; flex-direction:column; gap:8px; }
+  .tarjeta.nuevo { border-color:var(--amarillo); }
+  .tarjeta h3 { display:flex; justify-content:space-between; font-size:1rem; }
+  .tag { font-size:.7rem; padding:3px 8px; border-radius:6px; background:#2b2b2b; text-transform:uppercase; letter-spacing:1px; }
+  .tarjeta ul { list-style:none; font-size:.9rem; display:flex; flex-direction:column; gap:3px; }
+  .tarjeta .meta { font-size:.8rem; color:#999; }
+  .acciones { display:flex; gap:8px; margin-top:4px; }
+  .acciones button { flex:1; font-size:.8rem; }
+
+  /* ---------- Ticket (solo al imprimir) ---------- */
+  #ticket { display:none; }
+  @media print {
+    @page { size:80mm auto; margin:0; }
+    body { background:#fff; color:#000; }
+    body > *:not(#ticket) { display:none !important; }
+    #ticket { display:block; width:72mm; margin:0 auto; padding:4mm 0; font-family:'Courier New',monospace; font-size:12px; color:#000; }
+    #ticket .centro { text-align:center; }
+    #ticket h1 { font-size:18px; margin-bottom:2px; }
+    #ticket h2 { font-size:16px; margin:4px 0; }
+    #ticket hr { border:none; border-top:1px dashed #000; margin:6px 0; }
+    #ticket .item { display:flex; gap:6px; margin:3px 0; font-size:14px; font-weight:bold; }
+    #ticket .item .cant { min-width:26px; }
+    #ticket .nota { font-size:11px; padding-left:32px; font-style:italic; }
+    #ticket .fila { display:flex; justify-content:space-between; }
+    #ticket .total { font-size:15px; font-weight:bold; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ CONFIGURACIÓN ============ -->
+<script>
+  // Pegá acá los datos de tu proyecto (Supabase > Settings > API)
+  const SUPABASE_URL = "https://TU-PROYECTO.supabase.co";
+  const SUPABASE_ANON_KEY = "TU_CLAVE_PUBLICA_ANON";
+  const NOMBRE_LOCAL = "BRUTAL BURGER";
+</script>
+
+<!-- Login del personal -->
+<div id="vistaLogin" class="login">
+  <h2>🧾 Comanda</h2>
+  <p style="color:#999;font-size:.9rem">Ingresá con la cuenta del local (cocina o dueño).</p>
+  <input id="correo" type="email" placeholder="Correo">
+  <input id="clave" type="password" placeholder="Contraseña">
+  <button class="btn-amarillo" onclick="ingresar()">Ingresar</button>
+  <div id="errorLogin" class="error"></div>
+</div>
+
+<!-- Pantalla principal -->
+<div id="vistaPrincipal" style="display:none">
+  <div class="barra">
+    <h1>🧾 COMANDA · <span id="nombreLocal"></span></h1>
+    <div class="controles">
+      <div class="estado"><span id="punto" class="punto"></span><span id="textoEstado">Conectando…</span></div>
+      <label class="auto"><input type="checkbox" id="autoImprimir" checked> Imprimir automático</label>
+      <button class="btn-gris" onclick="salir()">Salir</button>
+    </div>
+  </div>
+  <div id="lista" class="lista"></div>
+</div>
+
+<!-- Ticket que se imprime -->
+<div id="ticket"></div>
+
+<script>
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const $ = (id) => document.getElementById(id);
+const dinero = (n) => "$" + Number(n).toLocaleString("es-AR");
+document.getElementById("nombreLocal").textContent = NOMBRE_LOCAL;
+
+let colaImpresion = [];
+let imprimiendo = false;
+const yaVistos = new Set();
+
+// ---------- Login ----------
+async function ingresar() {
+  $("errorLogin").textContent = "";
+  const { data, error } = await sb.auth.signInWithPassword({ email: $("correo").value, password: $("clave").value });
+  if (error) return ($("errorLogin").textContent = "Correo o contraseña incorrectos");
+  const { data: perfil } = await sb.from("perfiles").select("rol").eq("id", data.user.id).single();
+  if (!perfil || !["cocina", "dueno", "mozo"].includes(perfil.rol)) {
+    await sb.auth.signOut();
+    return ($("errorLogin").textContent = "Esta cuenta no tiene permiso para ver comandas");
+  }
+  iniciar();
+}
+
+async function salir() { await sb.auth.signOut(); location.reload(); }
+
+async function revisarSesion() {
+  const { data } = await sb.auth.getSession();
+  if (data.session) iniciar();
+}
+
+// ---------- Arranque ----------
+async function iniciar() {
+  $("vistaLogin").style.display = "none";
+  $("vistaPrincipal").style.display = "block";
+  await cargarPedidos(true);
+  escucharPedidos();
+}
+
+// ---------- Datos ----------
+async function traerPedido(id) {
+  const { data } = await sb.from("pedidos")
+    .select("*, mesas(numero), zonas_delivery(nombre), pedido_items(*)")
+    .eq("id", id).single();
+  return data;
+}
+
+async function cargarPedidos(primeraVez = false) {
+  const { data } = await sb.from("pedidos")
+    .select("*, mesas(numero), zonas_delivery(nombre), pedido_items(*)")
+    .in("estado", ["nuevo", "en_preparacion", "listo"])
+    .order("creado_en", { ascending: true });
+  const pedidos = data || [];
+  pedidos.forEach((p) => {
+    yaVistos.add(p.id);
+    // Al abrir la pantalla, imprime los que quedaron sin imprimir
+    if (primeraVez && !p.comanda_impresa && $("autoImprimir").checked) encolar(p);
+  });
+  dibujar(pedidos);
+}
+
+// ---------- Tiempo real ----------
+function escucharPedidos() {
+  sb.channel("comanda")
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "pedido_items" }, async (payload) => {
+      // Esperamos un instante a que terminen de guardarse todos los ítems del pedido
+      const pedidoId = payload.new.pedido_id;
+      if (yaVistos.has(pedidoId)) return;
+      yaVistos.add(pedidoId);
+      setTimeout(async () => {
+        const pedido = await traerPedido(pedidoId);
+        if (pedido && !pedido.comanda_impresa && $("autoImprimir").checked) encolar(pedido);
+        cargarPedidos();
+      }, 1500);
+    })
+    .on("postgres_changes", { event: "UPDATE", schema: "public", table: "pedidos" }, () => cargarPedidos())
+    .subscribe((estado) => {
+      const ok = estado === "SUBSCRIBED";
+      $("punto").classList.toggle("on", ok);
+      $("textoEstado").textContent = ok ? "En vivo" : "Reconectando…";
+    });
+}
+
+// ---------- Pantalla ----------
+function dibujar(pedidos) {
+  const cont = $("lista");
+  if (!pedidos.length) { cont.innerHTML = '<div class="vacio">No hay pedidos pendientes 🍔</div>'; return; }
+  cont.innerHTML = pedidos.map((p) => {
+    const donde = p.tipo === "mesa" ? `Mesa ${p.mesas?.numero ?? "?"}` : p.tipo === "delivery" ? "Delivery" : "Retiro";
+    const hora = new Date(p.creado_en).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" });
+    const items = p.pedido_items.map((i) => `<li><b>${i.cantidad}x</b> ${i.nombre}${i.nota ? ` <i>(${i.nota})</i>` : ""}</li>`).join("");
+    return `
+      <div class="tarjeta ${p.estado}">
+        <h3><span>#${p.id} · ${donde}</span><span class="tag">${p.estado.replace("_", " ")}</span></h3>
+        <div class="meta">${hora}${p.nombre_cliente ? " · " + p.nombre_cliente : ""}</div>
+        <ul>${items}</ul>
+        ${p.notas ? `<div class="meta">📝 ${p.notas}</div>` : ""}
+        <div class="acciones">
+          <button class="btn-gris" onclick="reimprimir(${p.id})">🖨 Reimprimir</button>
+          ${p.estado === "nuevo" ? `<button class="btn-amarillo" onclick="cambiarEstado(${p.id},'en_preparacion')">Preparar</button>` : ""}
+          ${p.estado === "en_preparacion" ? `<button class="btn-amarillo" onclick="cambiarEstado(${p.id},'listo')">Listo</button>` : ""}
+          ${p.estado === "listo" ? `<button class="btn-amarillo" onclick="cambiarEstado(${p.id},'entregado')">Entregado</button>` : ""}
+        </div>
+      </div>`;
+  }).join("");
+}
+
+async function cambiarEstado(id, estado) {
+  await sb.from("pedidos").update({ estado }).eq("id", id);
+  cargarPedidos();
+}
+
+async function reimprimir(id) { encolar(await traerPedido(id), true); }
+
+// ---------- Impresión ----------
+function encolar(pedido, forzar = false) {
+  if (!pedido) return;
+  colaImpresion.push({ pedido, forzar });
+  procesarCola();
+}
+
+function procesarCola() {
+  if (imprimiendo || !colaImpresion.length) return;
+  imprimiendo = true;
+  const { pedido } = colaImpresion.shift();
+  $("ticket").innerHTML = armarTicket(pedido);
+  setTimeout(async () => {
+    window.print();
+    await sb.from("pedidos").update({ comanda_impresa: true }).eq("id", pedido.id);
+    imprimiendo = false;
+    setTimeout(procesarCola, 500);
+  }, 200);
+}
+
+function armarTicket(p) {
+  const donde = p.tipo === "mesa" ? `MESA ${p.mesas?.numero ?? "?"}` : p.tipo === "delivery" ? "DELIVERY" : "RETIRO EN LOCAL";
+  const fecha = new Date(p.creado_en).toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short" });
+  const items = p.pedido_items.map((i) =>
+    `<div class="item"><span class="cant">${i.cantidad}x</span><span>${i.nombre}</span></div>` +
+    (i.nota ? `<div class="nota">→ ${i.nota}</div>` : "")).join("");
+  const datosEntrega = p.tipo === "delivery"
+    ? `<hr><div><b>${p.zonas_delivery?.nombre ?? ""}</b></div><div>${p.direccion ?? ""}</div><div>Tel: ${p.telefono ?? ""}</div>` : "";
+  return `
+    <div class="centro"><h1>${NOMBRE_LOCAL}</h1><div>COMANDA #${p.id}</div></div>
+    <hr>
+    <div class="centro"><h2>${donde}</h2></div>
+    <div class="fila"><span>${fecha}</span><span>${p.nombre_cliente ?? ""}</span></div>
+    <hr>
+    ${items}
+    ${p.notas ? `<hr><div><b>NOTAS:</b> ${p.notas}</div>` : ""}
+    ${datosEntrega}
+    <hr>
+    <div class="fila total"><span>TOTAL</span><span>${dinero(p.total)}</span></div>
+    <div class="centro" style="margin-top:8px">*** FIN DE COMANDA ***</div>`;
+}
+
+revisarSesion();
+</script>
+</body>
+</html>

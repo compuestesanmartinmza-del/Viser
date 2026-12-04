@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin Plataforma</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root { --am:#f5c518; --am2:#d4a900; --ng:#0d0d0d; --gr:#1a1a1a; --cd:#222; --sf:#2b2b2b; --bd:#333; --bl:#f5f0e8; --vd:#25d366; --rj:#e63b2e; --mu:#888; }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,sans-serif;background:var(--ng);color:var(--bl);min-height:100vh}
+  button{font-family:inherit;cursor:pointer;border:none;font-weight:700}
+  input,select,textarea{font-family:inherit;font-size:.95rem;background:var(--sf);border:1px solid var(--bd);color:var(--bl);border-radius:10px;padding:10px 12px;width:100%}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--am)}
+  select option{background:var(--sf)}
+
+  .layout{display:flex;min-height:100vh}
+  .nav{width:200px;background:var(--gr);border-right:2px solid var(--sf);padding:14px 10px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh;flex-shrink:0}
+  .nav h1{color:var(--am);font-size:1rem;padding:6px 10px 14px;letter-spacing:1px}
+  .nb{background:transparent;color:var(--mu);text-align:left;padding:11px 12px;border-radius:10px;font-size:.9rem;width:100%}
+  .nb:hover{background:var(--sf);color:var(--bl)}
+  .nb.on{background:var(--am);color:#000}
+  .nb.salir{margin-top:auto;border:1px solid var(--bd)}
+  .cont{flex:1;padding:24px;min-width:0;max-width:1000px}
+  .cont h2{font-size:1.4rem;color:var(--am);margin-bottom:4px}
+  .sub{color:var(--mu);font-size:.85rem;margin-bottom:18px}
+
+  @media(max-width:680px){
+    .layout{flex-direction:column}
+    .nav{width:100%;height:auto;position:sticky;top:0;z-index:50;flex-direction:row;overflow-x:auto;padding:8px;border-right:none;border-bottom:2px solid var(--am)}
+    .nav h1{display:none}
+    .nb{white-space:nowrap;padding:9px 14px}
+    .nb.salir{margin-top:0}
+    .cont{padding:16px}
+  }
+
+  .card{background:var(--cd);border:1px solid var(--bd);border-radius:14px;padding:16px;margin-bottom:14px}
+  .card h3{font-size:1rem;margin-bottom:12px;color:var(--am)}
+  .btn{background:var(--am);color:#000;border-radius:50px;padding:10px 20px;font-size:.9rem}
+  .btn:hover{background:var(--am2)}
+  .btn-s{background:var(--sf);color:var(--bl);border:1px solid var(--bd);border-radius:50px;padding:9px 16px;font-size:.85rem}
+  .btn-r{background:transparent;color:var(--rj);border:1px solid var(--rj);border-radius:50px;padding:8px 14px;font-size:.8rem}
+  .btn-r:hover{background:var(--rj);color:#fff}
+  .btn-v{background:transparent;color:var(--vd);border:1px solid var(--vd);border-radius:50px;padding:8px 14px;font-size:.8rem}
+  .btn-v:hover{background:var(--vd);color:#000}
+  .fila{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+  .g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+  label.lbl{display:block;font-size:.72rem;color:var(--mu);text-transform:uppercase;letter-spacing:1px;font-weight:700;margin-bottom:5px}
+
+  .login{max-width:360px;margin:70px auto;padding:26px;background:var(--gr);border-radius:16px;display:flex;flex-direction:column;gap:12px}
+  .login h2{color:var(--am)}
+  .err{color:var(--rj);font-size:.85rem;min-height:1em}
+
+  .kpi{background:var(--cd);border:1px solid var(--bd);border-radius:14px;padding:16px}
+  .kpi .v{font-size:1.6rem;font-weight:800;color:var(--am)}
+  .kpi .t{font-size:.75rem;color:var(--mu);text-transform:uppercase;letter-spacing:1px;margin-top:2px}
+
+  .estado-ok{color:var(--vd);font-weight:800;font-size:1.1rem}
+  .estado-warn{color:var(--am);font-weight:800;font-size:1.1rem}
+  .estado-off{color:var(--rj);font-weight:800;font-size:1.1rem}
+
+  table{width:100%;border-collapse:collapse;font-size:.88rem}
+  th{text-align:left;font-size:.7rem;color:var(--mu);text-transform:uppercase;letter-spacing:1px;padding:8px;border-bottom:2px solid var(--bd)}
+  td{padding:10px 8px;border-bottom:1px solid var(--bd);vertical-align:middle}
+  .tw{overflow-x:auto}
+
+  .fondo{position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:200;display:flex;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(3px)}
+  .modal{background:var(--gr);border-radius:18px;width:100%;max-width:480px;max-height:92vh;overflow-y:auto;padding:22px;display:flex;flex-direction:column;gap:12px}
+  .modal h3{color:var(--am);font-size:1.2rem}
+
+  .aviso{position:fixed;top:20px;left:50%;transform:translateX(-50%);background:var(--vd);color:#000;padding:12px 22px;border-radius:50px;font-weight:800;z-index:300;box-shadow:0 4px 20px rgba(0,0,0,.5)}
+  .aviso.mal{background:var(--rj);color:#fff}
+  .vacio{text-align:center;color:var(--mu);padding:28px}
+  .badge{font-size:.7rem;padding:3px 9px;border-radius:6px;background:var(--sf);text-transform:uppercase;letter-spacing:1px;font-weight:700}
+  .badge.vd{background:rgba(37,211,102,.15);color:var(--vd)}
+  .badge.rj{background:rgba(230,59,46,.15);color:var(--rj)}
+  .badge.am{background:rgba(245,197,24,.15);color:var(--am)}
+  .barra-progreso{height:10px;background:var(--sf);border-radius:999px;overflow:hidden;margin-top:6px}
+  .barra-progreso div{height:100%;border-radius:999px;transition:.4s}
+</style>
+</head>
+<body>
+
+<script>
+  // ── Tus datos de Supabase ───────────────────────────────────────────────────
+  const SUPABASE_URL    = "https://TU-PROYECTO.supabase.co";
+  const SUPABASE_ANON_KEY = "TU_CLAVE_PUBLICA_ANON";
+</script>
+
+<div id="app"></div>
+
+<script>
+const sb  = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const $app = document.getElementById("app");
+const $ = id => document.getElementById(id);
+const esc = s => String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+const dinero = n => "$" + Number(n||0).toLocaleString("es-AR");
+const fecha  = s => s ? new Date(s).toLocaleDateString("es-AR") : "-";
+
+const E = {
+  user: null, sec: "estado", error: "",
+  sus: null, pagos: [], modal: null
+};
+
+// ── Avisos ──────────────────────────────────────────────────────────────────
+function aviso(t, mal=false){
+  const d = document.createElement("div");
+  d.className = "aviso"+(mal?" mal":""); d.textContent = t;
+  document.body.appendChild(d); setTimeout(()=>d.remove(), 2500);
+}
+
+// ── Sesión ──────────────────────────────────────────────────────────────────
+async function ingresar(){
+  const {data,error} = await sb.auth.signInWithPassword({
+    email:$("correo").value, password:$("clave").value });
+  if(error){ E.error="Correo o contraseña incorrectos"; return dibujar(); }
+  await iniciar(data.user);
+}
+async function iniciar(user){
+  const {data:p} = await sb.from("perfiles").select("rol").eq("id",user.id).single();
+  if(!p || p.rol !== "admin_plataforma"){
+    await sb.auth.signOut(); E.error="Esta cuenta no es de administrador de plataforma"; return dibujar();
+  }
+  E.user = user; E.error = "";
+  await cargarTodo(); dibujar();
+}
+async function salir(){ await sb.auth.signOut(); location.reload(); }
+
+async function cargarTodo(){
+  const [s, pg] = await Promise.all([
+    sb.from("suscripcion").select("*").single(),
+    sb.from("pagos_suscripcion").select("*").order("creado_en",{ascending:false})
+  ]);
+  E.sus = s.data; E.pagos = pg.data || [];
+}
+
+function ir(sec){ E.sec = sec; E.modal = null; dibujar(); }
+
+// ── SECCIÓN: estado ──────────────────────────────────────────────────────────
+async function pintarEstado(){
+  const {data} = await sb.rpc("estado_servicio");
+  const r = data?.[0]; if(!r) return;
+  const cont = $("bloqueEstado"); if(!cont) return;
+  const pct = Math.min(100, Math.max(0, Math.round((r.dias_restantes / 30) * 100)));
+  const color = r.dias_restantes <= 0 ? "var(--rj)" : r.dias_restantes <= E.sus?.aviso_dias ? "var(--am)" : "var(--vd)";
+  const estadoTxt = r.suspendida ? "SUSPENDIDO MANUALMENTE" : !r.activo ? "VENCIDO" : r.dias_restantes <= (E.sus?.aviso_dias||5) ? `VENCE EN ${r.dias_restantes} DÍAS` : "ACTIVO";
+  const clase = r.suspendida || !r.activo ? "estado-off" : r.dias_restantes <= (E.sus?.aviso_dias||5) ? "estado-warn" : "estado-ok";
+  const ultimo = E.pagos[0];
+  cont.innerHTML = `
+    <div class="g3" style="margin-bottom:14px">
+      <div class="kpi"><div class="v">${dinero(E.sus?.precio_mensual)}</div><div class="t">Precio mensual</div></div>
+      <div class="kpi"><div class="v">${fecha(r.activa_hasta)}</div><div class="t">Vence</div></div>
+      <div class="kpi"><div class="v">${E.pagos.length}</div><div class="t">Pagos registrados</div></div>
+    </div>
+    <div class="card">
+      <div class="fila" style="justify-content:space-between;flex-wrap:wrap;gap:12px">
+        <div>
+          <div class="lbl">Estado del servicio</div>
+          <div class="${clase}">${estadoTxt}</div>
+          <div class="barra-progreso"><div style="width:${pct}%;background:${color}"></div></div>
+          <div style="font-size:.8rem;color:var(--mu);margin-top:4px">${r.dias_restantes > 0 ? r.dias_restantes+" días restantes" : "Sin días restantes"}</div>
+        </div>
+        <div class="fila">
+          ${r.suspendida
+            ? `<button class="btn-v" onclick="toggleSuspender(false)">▶ Reactivar</button>`
+            : `<button class="btn-r" onclick="toggleSuspender(true)">⏸ Suspender</button>`}
+          <button class="btn" onclick="abrirPago()">+ Registrar pago</button>
+        </div>
+      </div>
+    </div>
+    ${ultimo ? `<div class="card"><h3>Último pago</h3>
+      <div class="fila"><span>${fecha(ultimo.creado_en)}</span><span>${dinero(ultimo.monto)}</span>
+      <span>${esc(ultimo.metodo||"–")}</span>
+      ${ultimo.comprobante ? `<a href="${esc(ultimo.comprobante)}" target="_blank" style="color:var(--am)">Comprobante</a>` : ""}
+      </div></div>` : ""}`;
+}
+
+async function toggleSuspender(suspender){
+  if(suspender && !confirm("¿Suspender el servicio? El local no podrá tomar pedidos.")) return;
+  if(!suspender && !confirm("¿Reactivar el servicio?")) return;
+  await sb.from("suscripcion").update({suspendida:suspender, actualizado_en:"now()"}).eq("id",1);
+  await cargarTodo(); aviso(suspender ? "Servicio suspendido" : "Servicio reactivado", suspender);
+  pintarEstado();
+}
+
+function secEstado(){
+  setTimeout(pintarEstado, 0);
+  const local = E.sus?.local_nombre || "–";
+  return `<h2>Estado del servicio</h2>
+    <p class="sub">Local: <b>${esc(local)}</b> · Plan: ${esc(E.sus?.plan||"mensual")}</p>
+    <div id="bloqueEstado"><div class="vacio">Cargando…</div></div>`;
+}
+
+// ── SECCIÓN: pagos ───────────────────────────────────────────────────────────
+function secPagos(){
+  return `<h2>Historial de pagos</h2><p class="sub">Cada pago extiende automáticamente la fecha de vencimiento.</p>
+    <div style="margin-bottom:14px"><button class="btn" onclick="abrirPago()">+ Registrar nuevo pago</button></div>
+    <div class="card"><div class="tw"><table>
+      <tr><th>Fecha</th><th>Monto</th><th>Meses</th><th>Método</th><th>Comprobante</th><th>Nota</th></tr>
+      ${E.pagos.length ? E.pagos.map(p=>`<tr>
+        <td>${fecha(p.creado_en)}</td><td>${dinero(p.monto)}</td><td>${p.meses}</td>
+        <td>${esc(p.metodo||"–")}</td>
+        <td>${p.comprobante ? `<a href="${esc(p.comprobante)}" target="_blank" style="color:var(--am)">Ver</a>` : "–"}</td>
+        <td>${esc(p.nota||"–")}</td>
+      </tr>`).join("") : `<tr><td colspan="6" class="vacio">Sin pagos registrados</td></tr>`}
+    </table></div></div>`;
+}
+
+function abrirPago(){
+  E.modal = { tipo:"pago", datos:{ monto: E.sus?.precio_mensual || 0, meses:1, metodo:"", comprobante:"", nota:"" } };
+  dibujar();
+}
+async function guardarPago(){
+  const d = E.modal.datos;
+  d.monto = Number($("pMonto").value);
+  d.meses = Number($("pMeses").value);
+  d.metodo = $("pMetodo").value.trim();
+  d.comprobante = $("pComprobante").value.trim();
+  d.nota = $("pNota").value.trim();
+  if(!(d.monto > 0) || !(d.meses >= 1)) return aviso("Completá monto y meses", true);
+  const {data, error} = await sb.rpc("registrar_pago",{
+    p_monto:d.monto, p_meses:d.meses, p_metodo:d.metodo||null,
+    p_comprobante:d.comprobante||null, p_nota:d.nota||null });
+  if(error) return aviso("No se pudo registrar: "+error.message, true);
+  aviso("Pago registrado. Vence: "+fecha(data));
+  E.modal = null; await cargarTodo(); dibujar();
+}
+
+function modalPago(){
+  const d = E.modal.datos;
+  return `<div class="fondo" onclick="if(event.target===this){E.modal=null;dibujar()}"><div class="modal">
+    <h3>Registrar pago</h3>
+    <div class="g2">
+      <div><label class="lbl">Monto ($)</label><input id="pMonto" type="number" value="${d.monto}"></div>
+      <div><label class="lbl">Meses que cubre</label><input id="pMeses" type="number" min="1" value="${d.meses}"></div>
+    </div>
+    <div><label class="lbl">Método de pago</label>
+      <select id="pMetodo"><option value="">Sin especificar</option>
+        ${["Transferencia","Mercado Pago","Efectivo","Cheque","Otro"].map(m=>`<option>${m}</option>`).join("")}</select></div>
+    <div><label class="lbl">Link de comprobante (opcional)</label><input id="pComprobante" value="${esc(d.comprobante)}" placeholder="https://…"></div>
+    <div><label class="lbl">Nota interna</label><textarea id="pNota" rows="2">${esc(d.nota)}</textarea></div>
+    <div class="fila" style="justify-content:flex-end">
+      <button class="btn-s" onclick="E.modal=null;dibujar()">Cancelar</button>
+      <button class="btn" onclick="guardarPago()">Confirmar pago</button>
+    </div>
+  </div></div>`;
+}
+
+// ── SECCIÓN: configuración ───────────────────────────────────────────────────
+async function guardarConfig(){
+  const upd = {
+    local_nombre: $("cNombre").value.trim(),
+    plan: $("cPlan").value.trim(),
+    precio_mensual: Number($("cPrecio").value),
+    aviso_dias: Number($("cAviso").value),
+    mensaje_bloqueo: $("cMensaje").value.trim(),
+    contacto_proveedor: $("cContacto").value.trim(),
+    notas: $("cNotas").value.trim(),
+    actualizado_en: new Date().toISOString()
+  };
+  const {error} = await sb.from("suscripcion").update(upd).eq("id",1);
+  if(error) return aviso("Error al guardar", true);
+  aviso("Configuración guardada"); await cargarTodo(); dibujar();
+}
+
+function secConfig(){
+  const s = E.sus || {};
+  return `<h2>Configuración</h2><p class="sub">Datos del local y del plan contratado.</p>
+    <div class="card">
+      <div class="g2">
+        <div><label class="lbl">Nombre del local</label><input id="cNombre" value="${esc(s.local_nombre)}"></div>
+        <div><label class="lbl">Plan</label><input id="cPlan" value="${esc(s.plan)}"></div>
+        <div><label class="lbl">Precio mensual ($)</label><input id="cPrecio" type="number" value="${s.precio_mensual}"></div>
+        <div><label class="lbl">Días de aviso antes del vencimiento</label><input id="cAviso" type="number" value="${s.aviso_dias}"></div>
+      </div>
+      <div style="margin-top:12px"><label class="lbl">Mensaje cuando el servicio está bloqueado</label>
+        <textarea id="cMensaje" rows="2">${esc(s.mensaje_bloqueo)}</textarea></div>
+      <div><label class="lbl">Tu contacto para el local (WhatsApp, correo, etc.)</label>
+        <input id="cContacto" value="${esc(s.contacto_proveedor)}"></div>
+      <div><label class="lbl">Notas internas (no las ve el local)</label>
+        <textarea id="cNotas" rows="2">${esc(s.notas)}</textarea></div>
+      <div style="margin-top:14px"><button class="btn" onclick="guardarConfig()">Guardar cambios</button></div>
+    </div>`;
+}
+
+// ── DIBUJO ───────────────────────────────────────────────────────────────────
+function dibujar(){
+  if(!E.user){
+    $app.innerHTML = `<div class="login">
+      <h2>🔐 Admin Plataforma</h2>
+      <p style="color:var(--mu);font-size:.88rem">Solo para el administrador del sistema.</p>
+      <input id="correo" type="email" placeholder="Correo" autocomplete="username">
+      <input id="clave" type="password" placeholder="Contraseña" onkeydown="if(event.key==='Enter')ingresar()">
+      <button class="btn" onclick="ingresar()">Ingresar</button>
+      <div class="err">${E.error}</div></div>`; return;
+  }
+  const secs = [["estado","📡 Estado"],["pagos","💳 Pagos"],["config","⚙️ Configuración"]];
+  const vistas = { estado:secEstado, pagos:secPagos, config:secConfig };
+  $app.innerHTML = `<div class="layout">
+    <nav class="nav"><h1>🔐 Admin</h1>
+      ${secs.map(([k,t])=>`<button class="nb ${E.sec===k?"on":""}" onclick="ir('${k}')">${t}</button>`).join("")}
+      <button class="nb salir" onclick="salir()">Salir</button></nav>
+    <main class="cont">${vistas[E.sec]()}</main></div>
+    ${E.modal?.tipo==="pago" ? modalPago() : ""}`;
+}
+
+(async()=>{
+  dibujar();
+  const {data} = await sb.auth.getSession();
+  if(data.session) await iniciar(data.session.user);
+})();
+</script>
+</body>
+</html>

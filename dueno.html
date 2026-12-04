@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panel del dueño - Brutal Burger</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<style>
+  :root { --amarillo:#f5c518; --amarillo2:#d4a900; --negro:#0d0d0d; --gris:#1a1a1a; --card:#222; --surf:#2b2b2b; --borde:#333; --blanco:#f5f0e8; --verde:#25d366; --rojo:#e63b2e; --muted:#888; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:system-ui,-apple-system,sans-serif; background:var(--negro); color:var(--blanco); min-height:100vh; }
+  button { font-family:inherit; cursor:pointer; border:none; font-weight:700; }
+  input, select, textarea { font-family:inherit; font-size:.95rem; background:var(--surf); border:1px solid var(--borde); color:var(--blanco); border-radius:10px; padding:10px 12px; width:100%; }
+  input:focus, select:focus, textarea:focus { outline:none; border-color:var(--amarillo); }
+  select option { background:var(--surf); }
+
+  /* Estructura */
+  .layout { display:flex; min-height:100vh; }
+  .menu-lat { width:220px; background:var(--gris); border-right:2px solid var(--surf); padding:16px 10px; display:flex; flex-direction:column; gap:4px; position:sticky; top:0; height:100vh; flex-shrink:0; }
+  .menu-lat h1 { color:var(--amarillo); font-size:1.1rem; padding:6px 10px 14px; letter-spacing:1px; }
+  .nav { background:transparent; color:var(--muted); text-align:left; padding:11px 12px; border-radius:10px; font-size:.92rem; }
+  .nav:hover { background:var(--surf); color:var(--blanco); }
+  .nav.activo { background:var(--amarillo); color:#000; }
+  .nav.salir { margin-top:auto; border:1px solid var(--borde); }
+  .contenido { flex:1; padding:24px; min-width:0; max-width:1100px; }
+  .contenido h2 { font-size:1.5rem; color:var(--amarillo); margin-bottom:4px; }
+  .sub { color:var(--muted); font-size:.88rem; margin-bottom:20px; }
+
+  @media (max-width:760px) {
+    .layout { flex-direction:column; }
+    .menu-lat { width:100%; height:auto; position:sticky; top:0; z-index:50; flex-direction:row; overflow-x:auto; padding:8px; border-right:none; border-bottom:2px solid var(--amarillo); }
+    .menu-lat h1 { display:none; }
+    .nav { white-space:nowrap; padding:9px 14px; }
+    .nav.salir { margin-top:0; }
+    .contenido { padding:16px; }
+  }
+
+  /* Componentes */
+  .card { background:var(--card); border:1px solid var(--borde); border-radius:14px; padding:16px; margin-bottom:16px; }
+  .card h3 { font-size:1rem; margin-bottom:12px; }
+  .btn { background:var(--amarillo); color:#000; border-radius:50px; padding:10px 20px; font-size:.9rem; }
+  .btn:hover { background:var(--amarillo2); }
+  .btn-sec { background:var(--surf); color:var(--blanco); border:1px solid var(--borde); border-radius:50px; padding:9px 16px; font-size:.85rem; }
+  .btn-peligro { background:transparent; color:var(--rojo); border:1px solid var(--rojo); border-radius:50px; padding:8px 14px; font-size:.8rem; }
+  .btn-peligro:hover { background:var(--rojo); color:#fff; }
+  .fila { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .grid { display:grid; gap:12px; }
+  .g2 { grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); }
+  label.campo { display:block; font-size:.72rem; color:var(--muted); text-transform:uppercase; letter-spacing:1px; font-weight:700; margin-bottom:5px; }
+  .tag { font-size:.7rem; padding:3px 9px; border-radius:6px; background:var(--surf); text-transform:uppercase; letter-spacing:1px; font-weight:700; }
+  .tag.verde { background:rgba(37,211,102,.15); color:var(--verde); }
+  .tag.rojo { background:rgba(230,59,46,.15); color:var(--rojo); }
+  .vacio { text-align:center; color:var(--muted); padding:30px; }
+  .error { color:var(--rojo); font-size:.85rem; min-height:1em; }
+
+  /* Login */
+  .login { max-width:380px; margin:70px auto; padding:26px; background:var(--gris); border-radius:16px; display:flex; flex-direction:column; gap:12px; }
+  .login h2 { color:var(--amarillo); }
+
+  /* Tarjetas de resumen */
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; margin-bottom:16px; }
+  .kpi { background:var(--card); border:1px solid var(--borde); border-radius:14px; padding:16px; }
+  .kpi .v { font-size:1.7rem; font-weight:800; color:var(--amarillo); }
+  .kpi .t { font-size:.78rem; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin-top:2px; }
+
+  /* Productos */
+  .prod-fila { display:flex; gap:12px; align-items:center; padding:12px 0; border-bottom:1px solid var(--borde); }
+  .prod-fila:last-child { border-bottom:none; }
+  .prod-fila img { width:62px; height:62px; border-radius:10px; object-fit:cover; background:var(--surf); flex-shrink:0; }
+  .prod-fila .info { flex:1; min-width:0; }
+  .prod-fila .nom { font-weight:800; }
+  .prod-fila .desc { font-size:.8rem; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .prod-fila .precio { color:var(--amarillo); font-weight:800; }
+  .prod-fila.off { opacity:.5; }
+
+  /* Tabla */
+  table { width:100%; border-collapse:collapse; font-size:.9rem; }
+  th { text-align:left; font-size:.72rem; color:var(--muted); text-transform:uppercase; letter-spacing:1px; padding:8px; border-bottom:2px solid var(--borde); }
+  td { padding:10px 8px; border-bottom:1px solid var(--borde); }
+  .tabla-wrap { overflow-x:auto; }
+
+  /* Modal */
+  .fondo { position:fixed; inset:0; background:rgba(0,0,0,.75); z-index:200; display:flex; align-items:center; justify-content:center; padding:16px; backdrop-filter:blur(3px); }
+  .modal { background:var(--gris); border-radius:18px; width:100%; max-width:520px; max-height:92vh; overflow-y:auto; padding:22px; display:flex; flex-direction:column; gap:12px; }
+  .modal h3 { color:var(--amarillo); font-size:1.2rem; }
+  .vista-img { width:100%; height:170px; border-radius:12px; object-fit:cover; background:var(--surf); }
+
+  .aviso { position:fixed; top:20px; left:50%; transform:translateX(-50%); background:var(--verde); color:#000; padding:12px 22px; border-radius:50px; font-weight:800; z-index:300; box-shadow:0 4px 20px rgba(0,0,0,.5); }
+  .aviso.mal { background:var(--rojo); color:#fff; }
+  canvas { max-height:300px; }
+</style>
+</head>
+<body>
+
+<script>
+  // Pegá acá los datos de tu proyecto (Supabase > Settings > API)
+  const SUPABASE_URL = "https://TU-PROYECTO.supabase.co";
+  const SUPABASE_ANON_KEY = "TU_CLAVE_PUBLICA_ANON";
+  const NOMBRE_LOCAL = "Brutal Burger";
+</script>
+
+<div id="app"></div>
+
+<script>
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const $app = document.getElementById("app");
+const dinero = (n) => "$" + Number(n || 0).toLocaleString("es-AR");
+const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+
+const E = {
+  usuario: null, perfil: null, seccion: "resumen", error: "",
+  categorias: [], productos: [], zonas: [], mesas: [], perfiles: [],
+  periodo: "7", graficos: [], modal: null
+};
+
+// ---------- Avisos ----------
+function aviso(t, mal = false) {
+  const d = document.createElement("div");
+  d.className = "aviso" + (mal ? " mal" : "");
+  d.textContent = t; document.body.appendChild(d);
+  setTimeout(() => d.remove(), 2400);
+}
+
+// ---------- Sesión ----------
+async function ingresar() {
+  const { data, error } = await sb.auth.signInWithPassword({
+    email: document.getElementById("correo").value, password: document.getElementById("clave").value });
+  if (error) { E.error = "Correo o contraseña incorrectos"; return dibujar(); }
+  await iniciar(data.user);
+}
+async function iniciar(user) {
+  const { data: perfil } = await sb.from("perfiles").select("*").eq("id", user.id).single();
+  if (!perfil || perfil.rol !== "dueno") {
+    await sb.auth.signOut(); E.error = "Esta cuenta no es del dueño"; return dibujar();
+  }
+  E.usuario = user; E.perfil = perfil; E.error = "";
+  await cargarTodo(); dibujar();
+}
+async function salir() { await sb.auth.signOut(); location.reload(); }
+
+async function cargarTodo() {
+  const [c, p, z, m, pf] = await Promise.all([
+    sb.from("categorias").select("*").order("orden"),
+    sb.from("productos").select("*").order("id"),
+    sb.from("zonas_delivery").select("*").order("id"),
+    sb.from("mesas").select("*").order("numero"),
+    sb.from("perfiles").select("*").order("creado_en")
+  ]);
+  E.categorias = c.data || []; E.productos = p.data || []; E.zonas = z.data || [];
+  E.mesas = m.data || []; E.perfiles = pf.data || [];
+}
+
+function ir(seccion) { E.seccion = seccion; E.modal = null; dibujar(); }
+
+// ---------- Subida de imágenes ----------
+async function subirImagen(archivo) {
+  const ext = archivo.name.split(".").pop();
+  const ruta = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+  const { error } = await sb.storage.from("productos").upload(ruta, archivo, { cacheControl: "3600" });
+  if (error) throw error;
+  return sb.storage.from("productos").getPublicUrl(ruta).data.publicUrl;
+}
+
+// ================= PRODUCTOS =================
+function abrirProducto(id) {
+  const p = id ? E.productos.find((x) => x.id === id) : { nombre: "", descripcion: "", precio: "", categoria_id: E.categorias[0]?.id, imagen_url: "", disponible: true };
+  E.modal = { tipo: "producto", id, datos: { ...p } }; dibujar();
+}
+async function elegirArchivo(input) {
+  const f = input.files[0]; if (!f) return;
+  aviso("Subiendo imagen…");
+  try {
+    E.modal.datos.imagen_url = await subirImagen(f);
+    document.getElementById("vistaImg").src = E.modal.datos.imagen_url;
+    document.getElementById("urlImg").value = E.modal.datos.imagen_url;
+    aviso("Imagen subida");
+  } catch (e) { aviso("No se pudo subir la imagen", true); }
+}
+async function guardarProducto() {
+  const d = E.modal.datos;
+  d.nombre = document.getElementById("pNombre").value.trim();
+  d.descripcion = document.getElementById("pDesc").value.trim();
+  d.precio = Number(document.getElementById("pPrecio").value);
+  d.categoria_id = Number(document.getElementById("pCat").value);
+  d.imagen_url = document.getElementById("urlImg").value.trim();
+  d.disponible = document.getElementById("pDisp").checked;
+  if (!d.nombre || !(d.precio >= 0) || document.getElementById("pPrecio").value === "") return aviso("Completá nombre y precio", true);
+  const cuerpo = { nombre: d.nombre, descripcion: d.descripcion, precio: d.precio, categoria_id: d.categoria_id, imagen_url: d.imagen_url || null, disponible: d.disponible };
+  const { error } = E.modal.id ? await sb.from("productos").update(cuerpo).eq("id", E.modal.id) : await sb.from("productos").insert(cuerpo);
+  if (error) return aviso("Error al guardar", true);
+  aviso("Producto guardado"); E.modal = null; await cargarTodo(); dibujar();
+}
+async function alternarProducto(id) {
+  const p = E.productos.find((x) => x.id === id);
+  await sb.from("productos").update({ disponible: !p.disponible }).eq("id", id);
+  await cargarTodo(); dibujar();
+}
+async function borrarProducto(id) {
+  if (!confirm("¿Eliminar este producto? Los pedidos viejos no se alteran.")) return;
+  const { error } = await sb.from("productos").delete().eq("id", id);
+  if (error) return aviso("No se puede borrar: ya tiene pedidos. Desactivalo en su lugar.", true);
+  aviso("Producto eliminado"); await cargarTodo(); dibujar();
+}
+async function cambioRapidoPrecio(id, valor) {
+  const n = Number(valor); if (!(n >= 0)) return;
+  await sb.from("productos").update({ precio: n }).eq("id", id);
+  aviso("Precio actualizado"); await cargarTodo();
+}
+
+function secProductos() {
+  const grupos = E.categorias.map((c) => {
+    const lista = E.productos.filter((p) => p.categoria_id === c.id);
+    return `<div class="card"><h3>${esc(c.nombre)} <span class="tag">${lista.length}</span></h3>
+      ${lista.length ? lista.map((p) => `
+        <div class="prod-fila ${p.disponible ? "" : "off"}">
+          <img src="${esc(p.imagen_url)}" alt="" onerror="this.style.visibility='hidden'">
+          <div class="info"><div class="nom">${esc(p.nombre)}</div><div class="desc">${esc(p.descripcion)}</div></div>
+          <input type="number" value="${p.precio}" style="width:100px" onchange="cambioRapidoPrecio(${p.id}, this.value)" title="Cambiar precio">
+          <button class="btn-sec" onclick="alternarProducto(${p.id})">${p.disponible ? "Activo" : "Oculto"}</button>
+          <button class="btn-sec" onclick="abrirProducto(${p.id})">Editar</button>
+          <button class="btn-peligro" onclick="borrarProducto(${p.id})">✕</button>
+        </div>`).join("") : `<div class="vacio">Sin productos</div>`}
+    </div>`;
+  }).join("");
+  return `<h2>Productos</h2><p class="sub">Cambiá precios directo en el campo numérico, o tocá Editar para foto, descripción y categoría.</p>
+    <div style="margin-bottom:16px"><button class="btn" onclick="abrirProducto()">+ Nuevo producto</button></div>${grupos}`;
+}
+
+function modalProducto() {
+  const d = E.modal.datos;
+  return `<div class="fondo" onclick="if(event.target===this){E.modal=null;dibujar()}"><div class="modal">
+    <h3>${E.modal.id ? "Editar" : "Nuevo"} producto</h3>
+    <img id="vistaImg" class="vista-img" src="${esc(d.imagen_url)}" alt="" onerror="this.style.visibility='hidden'" onload="this.style.visibility='visible'">
+    <div><label class="campo">Subir foto desde el celular o la compu</label><input type="file" accept="image/*" onchange="elegirArchivo(this)"></div>
+    <div><label class="campo">o pegar link de imagen</label><input id="urlImg" value="${esc(d.imagen_url)}" oninput="document.getElementById('vistaImg').src=this.value"></div>
+    <div><label class="campo">Nombre</label><input id="pNombre" value="${esc(d.nombre)}"></div>
+    <div><label class="campo">Descripción</label><textarea id="pDesc" rows="2">${esc(d.descripcion)}</textarea></div>
+    <div class="grid g2">
+      <div><label class="campo">Precio ($)</label><input id="pPrecio" type="number" value="${d.precio}"></div>
+      <div><label class="campo">Categoría</label><select id="pCat">${E.categorias.map((c) => `<option value="${c.id}" ${c.id === d.categoria_id ? "selected" : ""}>${esc(c.nombre)}</option>`).join("")}</select></div>
+    </div>
+    <label style="display:flex;gap:8px;align-items:center"><input id="pDisp" type="checkbox" style="width:auto" ${d.disponible ? "checked" : ""}> Disponible para la venta</label>
+    <div class="fila" style="justify-content:flex-end"><button class="btn-sec" onclick="E.modal=null;dibujar()">Cancelar</button><button class="btn" onclick="guardarProducto()">Guardar</button></div>
+  </div></div>`;
+}
+
+// ================= CATEGORÍAS =================
+async function agregarCategoria() {
+  const nombre = document.getElementById("nuevaCat").value.trim(); if (!nombre) return;
+  const orden = (E.categorias.at(-1)?.orden || 0) + 1;
+  await sb.from("categorias").insert({ nombre, orden });
+  await cargarTodo(); dibujar();
+}
+async function editarCategoria(id, campo, valor) {
+  await sb.from("categorias").update({ [campo]: campo === "orden" ? Number(valor) : valor }).eq("id", id);
+  aviso("Guardado"); await cargarTodo();
+}
+async function borrarCategoria(id) {
+  if (E.productos.some((p) => p.categoria_id === id)) return aviso("Primero mové o borrá sus productos", true);
+  if (!confirm("¿Eliminar categoría?")) return;
+  await sb.from("categorias").delete().eq("id", id); await cargarTodo(); dibujar();
+}
+function secCategorias() {
+  return `<h2>Categorías</h2><p class="sub">Los cambios se guardan al salir de cada campo.</p>
+    <div class="card">${E.categorias.map((c) => `
+      <div class="fila" style="margin-bottom:10px">
+        <input value="${esc(c.nombre)}" style="flex:1;min-width:160px" onchange="editarCategoria(${c.id},'nombre',this.value)">
+        <input type="number" value="${c.orden}" style="width:80px" title="Orden" onchange="editarCategoria(${c.id},'orden',this.value)">
+        <button class="btn-peligro" onclick="borrarCategoria(${c.id})">✕</button>
+      </div>`).join("")}
+      <div class="fila" style="margin-top:16px"><input id="nuevaCat" placeholder="Nueva categoría" style="flex:1;min-width:160px"><button class="btn" onclick="agregarCategoria()">Agregar</button></div>
+    </div>`;
+}
+
+// ================= DELIVERY =================
+async function agregarZona() {
+  const nombre = document.getElementById("zNombre").value.trim(); const precio = Number(document.getElementById("zPrecio").value);
+  if (!nombre) return;
+  await sb.from("zonas_delivery").insert({ nombre, precio }); await cargarTodo(); dibujar();
+}
+async function editarZona(id, campo, valor) {
+  const v = campo === "precio" ? Number(valor) : campo === "activa" ? valor : valor;
+  await sb.from("zonas_delivery").update({ [campo]: v }).eq("id", id); aviso("Guardado"); await cargarTodo();
+}
+async function borrarZona(id) {
+  if (!confirm("¿Eliminar zona?")) return;
+  const { error } = await sb.from("zonas_delivery").delete().eq("id", id);
+  if (error) return aviso("Tiene pedidos asociados. Desactivala en su lugar.", true);
+  await cargarTodo(); dibujar();
+}
+function secDelivery() {
+  return `<h2>Zonas de delivery</h2><p class="sub">Precio de envío por zona. Las desactivadas no se ofrecen al cliente.</p>
+    <div class="card">${E.zonas.map((z) => `
+      <div class="fila" style="margin-bottom:10px">
+        <input value="${esc(z.nombre)}" style="flex:1;min-width:160px" onchange="editarZona(${z.id},'nombre',this.value)">
+        <input type="number" value="${z.precio}" style="width:110px" onchange="editarZona(${z.id},'precio',this.value)">
+        <label style="display:flex;gap:6px;align-items:center;font-size:.85rem"><input type="checkbox" style="width:auto" ${z.activa ? "checked" : ""} onchange="editarZona(${z.id},'activa',this.checked)"> Activa</label>
+        <button class="btn-peligro" onclick="borrarZona(${z.id})">✕</button>
+      </div>`).join("")}
+      <div class="fila" style="margin-top:16px"><input id="zNombre" placeholder="Nueva zona" style="flex:1;min-width:140px"><input id="zPrecio" type="number" placeholder="Precio" style="width:110px"><button class="btn" onclick="agregarZona()">Agregar</button></div>
+    </div>`;
+}
+
+// ================= MESAS =================
+async function agregarMesa() {
+  const numero = (E.mesas.at(-1)?.numero || 0) + 1;
+  await sb.from("mesas").insert({ numero }); await cargarTodo(); dibujar();
+}
+async function borrarMesa(id) {
+  if (!confirm("¿Eliminar mesa?")) return;
+  const { error } = await sb.from("mesas").delete().eq("id", id);
+  if (error) return aviso("Tiene pedidos asociados, no se puede borrar", true);
+  await cargarTodo(); dibujar();
+}
+function secMesas() {
+  return `<h2>Mesas</h2><p class="sub">Agregá o quitá mesas del salón.</p>
+    <div class="card"><div class="fila">${E.mesas.map((m) => `
+      <div class="kpi" style="min-width:100px;text-align:center"><div class="v">${m.numero}</div><div class="t">${m.estado.replace("_", " ")}</div>
+      <button class="btn-peligro" style="margin-top:8px" onclick="borrarMesa(${m.id})">Quitar</button></div>`).join("")}</div>
+      <div style="margin-top:16px"><button class="btn" onclick="agregarMesa()">+ Agregar mesa</button></div></div>`;
+}
+
+// ================= EMPLEADOS =================
+async function cambiarRol(id, rol) {
+  if (id === E.usuario.id && rol !== "dueno" && !confirm("Te vas a quitar el rol de dueño a vos mismo. ¿Seguro?")) return dibujar();
+  const { error } = await sb.from("perfiles").update({ rol }).eq("id", id);
+  if (error) return aviso("No se pudo cambiar el rol", true);
+  aviso("Rol actualizado"); await cargarTodo(); dibujar();
+}
+function secEmpleados() {
+  const personal = E.perfiles.filter((p) => p.rol !== "cliente");
+  const clientes = E.perfiles.filter((p) => p.rol === "cliente");
+  const fila = (p) => `<tr><td>${esc(p.nombre)}</td><td>${esc(p.telefono || "-")}</td>
+    <td><select onchange="cambiarRol('${p.id}',this.value)" style="width:140px">
+      ${["cliente", "mozo", "cocina", "dueno"].map((r) => `<option value="${r}" ${p.rol === r ? "selected" : ""}>${r}</option>`).join("")}</select></td></tr>`;
+  return `<h2>Empleados y usuarios</h2><p class="sub">Para dar de alta a un mozo: que se registre con su correo y después le asignás el rol acá.</p>
+    <div class="card"><h3>Personal <span class="tag">${personal.length}</span></h3><div class="tabla-wrap"><table>
+      <tr><th>Nombre</th><th>Teléfono</th><th>Rol</th></tr>${personal.map(fila).join("") || `<tr><td colspan="3" class="vacio">Sin personal</td></tr>`}</table></div></div>
+    <div class="card"><h3>Clientes registrados <span class="tag">${clientes.length}</span></h3><div class="tabla-wrap"><table>
+      <tr><th>Nombre</th><th>Teléfono</th><th>Rol</th></tr>${clientes.map(fila).join("") || `<tr><td colspan="3" class="vacio">Sin clientes</td></tr>`}</table></div></div>`;
+}
+
+// ================= PEDIDOS =================
+async function secPedidosDatos() {
+  const { data } = await sb.from("pedidos").select("*, mesas(numero), perfiles!pedidos_mozo_id_fkey(nombre), pedido_items(*)")
+    .order("creado_en", { ascending: false }).limit(60);
+  return data || [];
+}
+async function cambiarEstadoPedido(id, estado) {
+  await sb.from("pedidos").update({ estado }).eq("id", id); aviso("Estado actualizado"); dibujar();
+}
+async function pintarPedidos() {
+  const pedidos = await secPedidosDatos();
+  const cont = document.getElementById("listaPedidos"); if (!cont) return;
+  cont.innerHTML = pedidos.length ? pedidos.map((p) => {
+    const donde = p.tipo === "mesa" ? "Mesa " + (p.mesas?.numero ?? "?") : p.tipo;
+    return `<tr><td>#${p.id}</td><td>${new Date(p.creado_en).toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short" })}</td>
+      <td>${esc(donde)}</td><td>${p.pedido_items.map((i) => `${i.cantidad}x ${esc(i.nombre)}`).join(", ")}</td>
+      <td>${dinero(p.total)}</td>
+      <td><select onchange="cambiarEstadoPedido(${p.id},this.value)" style="width:140px">
+        ${["nuevo", "en_preparacion", "listo", "entregado", "cancelado"].map((e) => `<option ${p.estado === e ? "selected" : ""} value="${e}">${e.replace("_", " ")}</option>`).join("")}</select></td></tr>`;
+  }).join("") : `<tr><td colspan="6" class="vacio">Todavía no hay pedidos</td></tr>`;
+}
+function secPedidos() {
+  setTimeout(pintarPedidos, 0);
+  return `<h2>Pedidos</h2><p class="sub">Los últimos 60 pedidos. Podés corregir el estado de cualquiera.</p>
+    <div class="card"><div class="tabla-wrap"><table><tr><th>N°</th><th>Fecha</th><th>Tipo</th><th>Detalle</th><th>Total</th><th>Estado</th></tr>
+    <tbody id="listaPedidos"><tr><td colspan="6" class="vacio">Cargando…</td></tr></tbody></table></div></div>`;
+}
+
+// ================= REPORTES =================
+function limpiarGraficos() { E.graficos.forEach((g) => g.destroy()); E.graficos = []; }
+
+async function pintarReportes() {
+  limpiarGraficos();
+  const dias = Number(E.periodo);
+  const desde = new Date(); desde.setHours(0, 0, 0, 0); desde.setDate(desde.getDate() - (dias - 1));
+  const { data } = await sb.from("pedidos").select("*, pedido_items(*)").gte("creado_en", desde.toISOString()).neq("estado", "cancelado");
+  const pedidos = data || [];
+  const cont = document.getElementById("reportes"); if (!cont) return;
+
+  const total = pedidos.reduce((s, p) => s + Number(p.total), 0);
+  const ticket = pedidos.length ? total / pedidos.length : 0;
+  const delivery = pedidos.reduce((s, p) => s + Number(p.costo_delivery), 0);
+
+  // Ventas por día
+  const porDia = {};
+  for (let i = 0; i < dias; i++) { const d = new Date(desde); d.setDate(d.getDate() + i); porDia[d.toISOString().slice(0, 10)] = 0; }
+  pedidos.forEach((p) => { const k = new Date(p.creado_en).toLocaleDateString("sv-SE"); if (k in porDia) porDia[k] += Number(p.total); });
+
+  // Productos más vendidos
+  const prods = {};
+  pedidos.forEach((p) => p.pedido_items.forEach((i) => {
+    prods[i.nombre] = prods[i.nombre] || { cant: 0, monto: 0 };
+    prods[i.nombre].cant += i.cantidad; prods[i.nombre].monto += i.cantidad * Number(i.precio_unitario);
+  }));
+  const top = Object.entries(prods).sort((a, b) => b[1].cant - a[1].cant).slice(0, 8);
+
+  // Por tipo y por hora
+  const tipos = { mesa: 0, delivery: 0, retiro: 0 };
+  pedidos.forEach((p) => (tipos[p.tipo] += Number(p.total)));
+  const horas = Array(24).fill(0);
+  pedidos.forEach((p) => horas[new Date(p.creado_en).getHours()]++);
+
+  cont.innerHTML = `
+    <div class="kpis">
+      <div class="kpi"><div class="v">${dinero(total)}</div><div class="t">Ventas del período</div></div>
+      <div class="kpi"><div class="v">${pedidos.length}</div><div class="t">Pedidos</div></div>
+      <div class="kpi"><div class="v">${dinero(ticket)}</div><div class="t">Ticket promedio</div></div>
+      <div class="kpi"><div class="v">${dinero(delivery)}</div><div class="t">Cobrado en envíos</div></div>
+    </div>
+    <div class="card"><h3>Ventas por día</h3><canvas id="gDia"></canvas></div>
+    <div class="grid g2">
+      <div class="card"><h3>Ventas por tipo</h3><canvas id="gTipo"></canvas></div>
+      <div class="card"><h3>Pedidos por hora</h3><canvas id="gHora"></canvas></div>
+    </div>
+    <div class="card"><h3>Productos más vendidos</h3><div class="tabla-wrap"><table>
+      <tr><th>Producto</th><th>Unidades</th><th>Facturado</th></tr>
+      ${top.map(([n, v]) => `<tr><td>${esc(n)}</td><td>${v.cant}</td><td>${dinero(v.monto)}</td></tr>`).join("") || `<tr><td colspan="3" class="vacio">Sin ventas en el período</td></tr>`}
+    </table></div></div>
+    <button class="btn-sec" onclick="exportarCSV()">⬇ Exportar ventas a Excel (CSV)</button>`;
+
+  window._pedidosReporte = pedidos;
+  const base = { plugins: { legend: { labels: { color: "#f5f0e8" } } }, scales: { x: { ticks: { color: "#888" }, grid: { color: "#2b2b2b" } }, y: { ticks: { color: "#888" }, grid: { color: "#2b2b2b" } } } };
+  E.graficos.push(new Chart(document.getElementById("gDia"), { type: "bar",
+    data: { labels: Object.keys(porDia).map((k) => k.slice(5)), datasets: [{ label: "Ventas ($)", data: Object.values(porDia), backgroundColor: "#f5c518", borderRadius: 6 }] }, options: base }));
+  E.graficos.push(new Chart(document.getElementById("gTipo"), { type: "doughnut",
+    data: { labels: ["Mesa", "Delivery", "Retiro"], datasets: [{ data: [tipos.mesa, tipos.delivery, tipos.retiro], backgroundColor: ["#f5c518", "#e63b2e", "#25d366"], borderColor: "#1a1a1a" }] },
+    options: { plugins: { legend: { labels: { color: "#f5f0e8" } } } } }));
+  E.graficos.push(new Chart(document.getElementById("gHora"), { type: "line",
+    data: { labels: horas.map((_, h) => h + "h"), datasets: [{ label: "Pedidos", data: horas, borderColor: "#f5c518", backgroundColor: "rgba(245,197,24,.15)", fill: true, tension: .3 }] }, options: base }));
+}
+
+function exportarCSV() {
+  const filas = [["N", "Fecha", "Tipo", "Estado", "Subtotal", "Envio", "Total"]];
+  (window._pedidosReporte || []).forEach((p) => filas.push([p.id, new Date(p.creado_en).toLocaleString("es-AR"), p.tipo, p.estado, p.subtotal, p.costo_delivery, p.total]));
+  const csv = filas.map((f) => f.map((c) => `"${c}"`).join(";")).join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }));
+  a.download = "ventas.csv"; a.click();
+}
+function cambiarPeriodo(v) { E.periodo = v; pintarReportes(); }
+
+function secReportes() {
+  setTimeout(pintarReportes, 0);
+  return `<h2>Reportes de ventas</h2><p class="sub">No se cuentan los pedidos cancelados.</p>
+    <div style="margin-bottom:16px;max-width:220px"><select onchange="cambiarPeriodo(this.value)">
+      ${[["1", "Hoy"], ["7", "Últimos 7 días"], ["30", "Últimos 30 días"], ["90", "Últimos 90 días"]].map(([v, t]) => `<option value="${v}" ${E.periodo === v ? "selected" : ""}>${t}</option>`).join("")}</select></div>
+    <div id="reportes"><div class="vacio">Cargando…</div></div>`;
+}
+
+// ================= RESUMEN =================
+async function pintarResumen() {
+  const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+  const { data } = await sb.from("pedidos").select("total, estado, tipo").gte("creado_en", hoy.toISOString()).neq("estado", "cancelado");
+  const p = data || []; const cont = document.getElementById("resumenHoy"); if (!cont) return;
+  const total = p.reduce((s, x) => s + Number(x.total), 0);
+  const pendientes = p.filter((x) => ["nuevo", "en_preparacion"].includes(x.estado)).length;
+  cont.innerHTML = `<div class="kpis">
+    <div class="kpi"><div class="v">${dinero(total)}</div><div class="t">Ventas de hoy</div></div>
+    <div class="kpi"><div class="v">${p.length}</div><div class="t">Pedidos de hoy</div></div>
+    <div class="kpi"><div class="v">${pendientes}</div><div class="t">En cocina ahora</div></div>
+    <div class="kpi"><div class="v">${E.mesas.filter((m) => m.estado !== "libre").length}/${E.mesas.length}</div><div class="t">Mesas ocupadas</div></div></div>`;
+}
+function secResumen() {
+  setTimeout(pintarResumen, 0);
+  return `<h2>Hola, ${esc(E.perfil.nombre)} 👋</h2><p class="sub">Así va ${NOMBRE_LOCAL} hoy.</p>
+    <div id="resumenHoy"><div class="vacio">Cargando…</div></div>
+    <div class="card"><h3>Accesos rápidos</h3><div class="fila">
+      <button class="btn" onclick="ir('productos')">Editar productos</button>
+      <button class="btn-sec" onclick="ir('reportes')">Ver reportes</button>
+      <button class="btn-sec" onclick="ir('empleados')">Gestionar empleados</button></div></div>`;
+}
+
+// ================= DIBUJO =================
+function dibujar() {
+  limpiarGraficos();
+  if (!E.perfil) {
+    $app.innerHTML = `<div class="login"><h2>🍔 Panel del dueño</h2>
+      <p style="color:var(--muted);font-size:.9rem">Ingresá con tu cuenta de dueño.</p>
+      <input id="correo" type="email" placeholder="Correo"><input id="clave" type="password" placeholder="Contraseña" onkeydown="if(event.key==='Enter')ingresar()">
+      <button class="btn" onclick="ingresar()">Ingresar</button><div class="error">${E.error}</div></div>`;
+    return;
+  }
+  const secciones = [["resumen", "📊 Resumen"], ["pedidos", "🧾 Pedidos"], ["productos", "🍔 Productos"], ["categorias", "🏷 Categorías"],
+    ["delivery", "🛵 Delivery"], ["mesas", "🪑 Mesas"], ["empleados", "👥 Empleados"], ["reportes", "📈 Reportes"]];
+  const vistas = { resumen: secResumen, pedidos: secPedidos, productos: secProductos, categorias: secCategorias, delivery: secDelivery, mesas: secMesas, empleados: secEmpleados, reportes: secReportes };
+  $app.innerHTML = `<div class="layout">
+    <nav class="menu-lat"><h1>🍔 ${esc(NOMBRE_LOCAL)}</h1>
+      ${secciones.map(([k, t]) => `<button class="nav ${E.seccion === k ? "activo" : ""}" onclick="ir('${k}')">${t}</button>`).join("")}
+      <button class="nav salir" onclick="salir()">Salir</button></nav>
+    <main class="contenido">${vistas[E.seccion]()}</main></div>${E.modal?.tipo === "producto" ? modalProducto() : ""}`;
+}
+
+(async function () {
+  dibujar();
+  const { data } = await sb.auth.getSession();
+  if (data.session) await iniciar(data.session.user);
+})();
+</script>
+</body>
+</html>
