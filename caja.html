@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#1a1a1a">
+<title>Caja - Viser Café</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root { --am:#f5c518; --am2:#d4a900; --ng:#0d0d0d; --gr:#1a1a1a; --cd:#222; --sf:#2b2b2b; --bd:#333; --bl:#f5f0e8; --vd:#25d366; --rj:#e63b2e; --mu:#888; }
+  * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  body { font-family:system-ui,-apple-system,sans-serif; background:var(--ng); color:var(--bl); min-height:100vh; }
+  button { font-family:inherit; cursor:pointer; border:none; font-weight:800; }
+  input, select { font-family:inherit; font-size:1rem; background:var(--sf); border:1px solid var(--bd); color:var(--bl); border-radius:12px; padding:12px; width:100%; }
+  input:focus, select:focus { outline:none; border-color:var(--am); }
+  select option { background:var(--sf); }
+
+  /* ---------- Pantalla ---------- */
+  .barra { background:var(--gr); border-bottom:3px solid var(--am); padding:12px 16px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:50; }
+  .barra h1 { font-size:1.1rem; color:var(--am); letter-spacing:1px; }
+  .sub { font-size:.75rem; color:var(--mu); }
+  .btn-chico { background:var(--sf); color:var(--bl); border:1px solid var(--bd); border-radius:10px; padding:8px 12px; font-size:.8rem; }
+  .tabs { display:flex; gap:8px; padding:12px 16px 4px; }
+  .tab { background:var(--gr); color:var(--mu); border:2px solid var(--sf); border-radius:50px; padding:9px 18px; font-size:.88rem; }
+  .tab.on { background:var(--am); border-color:var(--am); color:#000; }
+  .cont { max-width:1000px; margin:0 auto; padding:8px 16px 40px; }
+  .vacio { text-align:center; color:var(--mu); padding:60px 16px; }
+  .error { color:var(--rj); font-size:.85rem; min-height:1em; }
+
+  .login { max-width:380px; margin:60px auto; padding:24px; background:var(--gr); border-radius:16px; display:flex; flex-direction:column; gap:12px; }
+  .login h2 { color:var(--am); }
+  .btn-principal { background:var(--am); color:#000; border-radius:50px; padding:15px; font-size:1rem; width:100%; }
+  .btn-principal:active { background:var(--am2); }
+  .btn-principal:disabled { opacity:.4; }
+  .btn-sec { background:var(--sf); color:var(--bl); border:1px solid var(--bd); border-radius:50px; padding:15px 20px; font-size:.95rem; }
+
+  /* Tarjetas por cobrar */
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:12px; padding:12px 0; }
+  .tarjeta { background:var(--cd); border:2px solid var(--bd); border-radius:16px; padding:14px; text-align:left; color:var(--bl); display:flex; flex-direction:column; gap:6px; font-weight:400; }
+  .tarjeta:active { border-color:var(--am); }
+  .t-top { display:flex; justify-content:space-between; align-items:center; font-size:1.1rem; }
+  .t-meta { font-size:.78rem; color:var(--mu); }
+  .t-items { font-size:.85rem; color:#bbb; min-height:2.4em; }
+  .t-total { font-size:1.6rem; font-weight:800; color:var(--am); margin-top:4px; }
+  .tag { font-size:.68rem; padding:3px 8px; border-radius:6px; background:var(--sf); text-transform:uppercase; letter-spacing:1px; font-weight:700; color:var(--bl); }
+
+  /* Modal de cobro */
+  .fondo { position:fixed; inset:0; background:rgba(0,0,0,.75); z-index:200; display:flex; align-items:flex-end; justify-content:center; backdrop-filter:blur(3px); }
+  @media (min-width:640px) { .fondo { align-items:center; padding:16px; } }
+  .modal { background:var(--gr); border-radius:20px 20px 0 0; width:100%; max-width:520px; max-height:94vh; display:flex; flex-direction:column; overflow:hidden; }
+  @media (min-width:640px) { .modal { border-radius:20px; } }
+  .m-head { padding:14px 18px; border-bottom:2px solid var(--sf); display:flex; justify-content:space-between; align-items:center; flex-shrink:0; }
+  .m-head h3 { color:var(--am); font-size:1.15rem; }
+  .x { background:var(--sf); color:var(--bl); width:34px; height:34px; border-radius:50%; font-size:.9rem; }
+  .m-body { padding:16px 18px; overflow-y:auto; display:flex; flex-direction:column; gap:12px; flex:1; }
+  .m-pie { padding:12px 18px; border-top:2px solid var(--sf); display:flex; gap:10px; flex-shrink:0; }
+  .m-pie .btn-principal { flex:1; }
+  label.campo { display:block; font-size:.72rem; color:var(--mu); text-transform:uppercase; letter-spacing:1px; font-weight:700; margin-bottom:5px; }
+  .resumen { background:var(--sf); border-radius:12px; padding:12px; display:flex; flex-direction:column; gap:6px; font-size:.9rem; }
+  .r-fila { display:flex; justify-content:space-between; gap:8px; }
+  .datos { font-size:.82rem; color:#bbb; background:var(--sf); border-radius:12px; padding:10px 12px; }
+  .g2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .fila-in { display:flex; gap:6px; }
+  .fila-in input { flex:1; min-width:0; }
+  .fila-in select { width:64px; padding:12px 6px; }
+  .totales { background:var(--cd); border:1px solid var(--bd); border-radius:14px; padding:14px; display:flex; flex-direction:column; gap:7px; }
+  .tt-fila { display:flex; justify-content:space-between; font-size:.92rem; color:#bbb; }
+  .tt-total { font-size:1.5rem; font-weight:800; color:var(--am); border-top:1px solid var(--bd); padding-top:9px; margin-top:3px; }
+  .metodos { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .metodo { background:var(--sf); color:var(--bl); border:2px solid var(--sf); border-radius:14px; padding:14px 8px; font-size:.92rem; }
+  .metodo.on { border-color:var(--am); color:var(--am); background:rgba(245,197,24,.1); }
+  .rapidos { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+  .rapidos button { background:var(--sf); color:var(--bl); border:1px solid var(--bd); border-radius:10px; padding:9px 12px; font-size:.82rem; }
+  .vuelto { margin-top:10px; font-size:1.1rem; color:var(--vd); }
+  .vuelto .mal { color:var(--rj); font-weight:800; }
+
+  /* Cobrados hoy */
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; padding:12px 0; }
+  .kpi { background:var(--cd); border:1px solid var(--bd); border-radius:14px; padding:14px; }
+  .kpi .v { font-size:1.4rem; font-weight:800; color:var(--am); }
+  .kpi .t { font-size:.72rem; color:var(--mu); text-transform:uppercase; letter-spacing:1px; margin-top:2px; }
+  .lista { display:flex; flex-direction:column; gap:8px; }
+  .cobro { background:var(--cd); border:1px solid var(--bd); border-radius:14px; padding:12px; display:flex; align-items:center; gap:10px; }
+  .cobro .info { flex:1; min-width:0; }
+  .cobro .nom { font-weight:800; font-size:.95rem; }
+  .cobro .det { font-size:.76rem; color:var(--mu); }
+  .cobro .mto { font-weight:800; color:var(--am); }
+
+  .aviso { position:fixed; top:70px; left:50%; transform:translateX(-50%); background:var(--vd); color:#000; padding:12px 22px; border-radius:50px; font-weight:800; z-index:400; box-shadow:0 4px 20px rgba(0,0,0,.5); }
+  .aviso.mal { background:var(--rj); color:#fff; }
+
+  /* ---------- Ticket (solo al imprimir) ---------- */
+  #ticket { display:none; }
+  @media print {
+    @page { size:80mm auto; margin:0; }
+    body { background:#fff; color:#000; }
+    body > *:not(#ticket) { display:none !important; }
+    #ticket { display:block; width:72mm; margin:0 auto; padding:4mm 0; font-family:'Courier New',monospace; font-size:12px; color:#000; }
+    #ticket .centro { text-align:center; }
+    #ticket h1 { font-size:20px; margin-bottom:2px; }
+    #ticket h2 { font-size:15px; margin:4px 0; }
+    #ticket hr { border:none; border-top:1px dashed #000; margin:6px 0; }
+    #ticket .fila { display:flex; justify-content:space-between; gap:6px; margin:2px 0; }
+    #ticket .total { font-size:16px; font-weight:bold; margin-top:4px; }
+    #ticket .chico { font-size:10px; }
+  }
+</style>
+</head>
+<body>
+
+<script>
+  // ── Datos de tu proyecto (Supabase > Project Settings > API) ──
+  const SUPABASE_URL = "https://TU-PROYECTO.supabase.co";
+  const SUPABASE_ANON_KEY = "TU_CLAVE_PUBLICA_ANON";
+
+  // ── Datos del local ──
+  const NOMBRE_LOCAL = "Viser Café";
+  const DIRECCION_LOCAL = "";   // opcional, sale en el ticket
+  const TELEFONO_LOCAL = "";    // opcional, sale en el ticket
+</script>
+
+<div id="app"></div>
+<div id="ticket"></div>
+
+<script>
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const $app = document.getElementById("app");
+const $ = (id) => document.getElementById(id);
+const dinero = (n) => "$" + Number(n || 0).toLocaleString("es-AR");
+const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const fmtFecha = (s) => new Date(s).toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short" });
+
+const METODOS = ["Efectivo", "Transferencia", "Tarjeta", "Mercado Pago"];
+const ICONOS = { "Efectivo": "💵", "Transferencia": "🏦", "Tarjeta": "💳", "Mercado Pago": "📱" };
+const ROLES_OK = ["caja", "dueno"];
+
+const E = { user: null, perfil: null, tab: "cobrar", grupos: [], cobros: [], modal: null, enviando: false, error: "" };
+
+function aviso(t, mal = false) {
+  const d = document.createElement("div");
+  d.className = "aviso" + (mal ? " mal" : "");
+  d.textContent = t; document.body.appendChild(d);
+  setTimeout(() => d.remove(), 2600);
+}
+
+// ---------------- Sesión ----------------
+async function ingresar() {
+  const { data, error } = await sb.auth.signInWithPassword({ email: $("correo").value.trim(), password: $("clave").value });
+  if (error) { E.error = "Correo o contraseña incorrectos"; return dibujar(); }
+  await iniciar(data.user);
+}
+async function iniciar(user) {
+  const { data: perfil, error } = await sb.from("perfiles").select("*").eq("id", user.id).single();
+  if (error || !perfil || !ROLES_OK.includes(perfil.rol)) {
+    await sb.auth.signOut();
+    E.error = "Esta cuenta no tiene permiso de caja";
+    return dibujar();
+  }
+  E.user = user; E.perfil = perfil; E.error = "";
+  await cargarPorCobrar();
+  dibujar();
+  escuchar();
+}
+async function salir() { await sb.auth.signOut(); location.reload(); }
+
+// ---------------- Datos ----------------
+async function cargarPorCobrar() {
+  const { data, error } = await sb.from("pedidos")
+    .select("*, mesas(numero), zonas_delivery(nombre), pedido_items(*)")
+    .is("cobro_id", null).neq("estado", "cancelado")
+    .order("creado_en", { ascending: true });
+  if (error) { aviso("No se pudo cargar. ¿Ejecutaste el SQL de la caja?", true); return; }
+  const mapa = new Map();
+  (data || []).forEach((p) => {
+    // Los pedidos de una misma mesa se cobran juntos
+    const clave = p.tipo === "mesa" ? "m" + p.mesa_id : "p" + p.id;
+    if (!mapa.has(clave)) mapa.set(clave, {
+      clave, tipo: p.tipo, mesa_id: p.mesa_id, mesa: p.mesas?.numero, cliente: p.nombre_cliente,
+      telefono: p.telefono, direccion: p.direccion, zona: p.zonas_delivery?.nombre, desde: p.creado_en, pedidos: []
+    });
+    mapa.get(clave).pedidos.push(p);
+  });
+  E.grupos = [...mapa.values()];
+}
+
+async function cargarDia() {
+  const ini = new Date(); ini.setHours(0, 0, 0, 0);
+  const { data, error } = await sb.from("cobros").select("*, mesas(numero), perfiles(nombre)")
+    .gte("creado_en", ini.toISOString()).order("creado_en", { ascending: false });
+  if (error) aviso("No se pudo cargar el día", true);
+  E.cobros = data || [];
+}
+
+let temporizador;
+function recargarSuave() {
+  clearTimeout(temporizador);
+  temporizador = setTimeout(async () => {
+    await cargarPorCobrar();
+    if (!E.modal && E.tab === "cobrar") dibujar();
+  }, 600);
+}
+function escuchar() {
+  sb.channel("caja")
+    .on("postgres_changes", { event: "*", schema: "public", table: "pedidos" }, recargarSuave)
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "pedido_items" }, recargarSuave)
+    .subscribe();
+}
+
+async function irTab(t) {
+  E.tab = t; E.modal = null;
+  if (t === "dia") await cargarDia(); else await cargarPorCobrar();
+  dibujar();
+}
+
+// ---------------- Cálculos ----------------
+const totalGrupo = (g) => g.pedidos.reduce((s, p) => s + Number(p.total), 0);
+
+function agrupar(pedidos) {
+  const mapa = new Map();
+  pedidos.flatMap((p) => p.pedido_items || []).forEach((i) => {
+    const k = i.nombre + "|" + i.precio_unitario;
+    const x = mapa.get(k) || { nombre: i.nombre, precio: Number(i.precio_unitario), cantidad: 0 };
+    x.cantidad += i.cantidad; mapa.set(k, x);
+  });
+  return [...mapa.values()];
+}
+
+function calc() {
+  const m = E.modal, g = m.g;
+  const base = totalGrupo(g);
+  const envio = g.pedidos.reduce((s, p) => s + Number(p.costo_delivery || 0), 0);
+  const subtotal = base - envio;
+  let desc = Number(m.descValor) || 0;
+  if (m.descTipo === "pct") desc = subtotal * Math.min(desc, 100) / 100;
+  desc = Math.round(Math.max(0, Math.min(desc, subtotal)) * 100) / 100;
+  const propina = Math.max(0, Number(m.propina) || 0);
+  const total = Math.round((subtotal - desc + envio + propina) * 100) / 100;
+  const recibido = m.recibido === "" ? total : Number(m.recibido);
+  const efectivo = m.metodo === "Efectivo";
+  return { subtotal, envio, desc, propina, total, recibido,
+    vuelto: efectivo ? Math.max(0, recibido - total) : 0,
+    falta: efectivo ? Math.max(0, total - recibido) : 0 };
+}
+
+function htmlTotales(c) {
+  return `<div class="tt-fila"><span>Subtotal</span><span>${dinero(c.subtotal)}</span></div>` +
+    (c.desc > 0 ? `<div class="tt-fila"><span>Descuento</span><span>-${dinero(c.desc)}</span></div>` : "") +
+    (c.envio > 0 ? `<div class="tt-fila"><span>Envío</span><span>${dinero(c.envio)}</span></div>` : "") +
+    (c.propina > 0 ? `<div class="tt-fila"><span>Propina</span><span>${dinero(c.propina)}</span></div>` : "") +
+    `<div class="tt-fila tt-total"><span>TOTAL</span><span>${dinero(c.total)}</span></div>`;
+}
+
+function refrescarTotales() {
+  if (!E.modal) return;
+  const c = calc();
+  const t = $("totales"); if (t) t.innerHTML = htmlTotales(c);
+  const v = $("vueltoBox");
+  if (v) v.innerHTML = c.falta > 0 ? `<span class="mal">Falta ${dinero(c.falta)}</span>` : `Vuelto: <b>${dinero(c.vuelto)}</b>`;
+  const b = $("btnCobrar"); if (b) b.disabled = E.enviando || c.falta > 0;
+}
+
+// ---------------- Acciones del cobro ----------------
+function abrirCobro(clave) {
+  const g = E.grupos.find((x) => x.clave === clave); if (!g) return;
+  E.modal = { g, descTipo: "monto", descValor: "", propina: "", metodo: "Efectivo", recibido: "" };
+  dibujar();
+}
+function cerrarModal() { E.modal = null; E.enviando = false; dibujar(); }
+function cambio(campo, valor) { E.modal[campo] = valor; refrescarTotales(); }
+function rapido(v) {
+  E.modal.recibido = v === 0 ? "" : String(v);
+  $("inRecibido").value = E.modal.recibido;
+  refrescarTotales();
+}
+function elegirMetodo(x) {
+  E.modal.metodo = x;
+  document.querySelectorAll(".metodo").forEach((b) => b.classList.toggle("on", b.dataset.m === x));
+  $("bloqueEfectivo").style.display = x === "Efectivo" ? "block" : "none";
+  refrescarTotales();
+}
+
+async function confirmarCobro() {
+  if (E.enviando) return;
+  const m = E.modal, g = m.g, c = calc();
+  if (m.metodo === "Efectivo" && c.falta > 0) return aviso("El monto recibido no alcanza", true);
+  E.enviando = true; refrescarTotales();
+  try {
+    const { data: cobro, error } = await sb.from("cobros").insert({
+      mesa_id: g.tipo === "mesa" ? g.mesa_id : null, tipo: g.tipo, cliente: g.cliente || null,
+      subtotal: c.subtotal, descuento: c.desc, costo_envio: c.envio, propina: c.propina, total: c.total,
+      metodo_pago: m.metodo, monto_recibido: m.metodo === "Efectivo" ? c.recibido : null, vuelto: c.vuelto,
+      cobrado_por: E.user.id
+    }).select().single();
+    if (error) throw error;
+
+    const cambios = { cobro_id: cobro.id };
+    if (g.tipo === "mesa") cambios.estado = "entregado";
+    const { data: upd, error: e2 } = await sb.from("pedidos").update(cambios)
+      .in("id", g.pedidos.map((p) => p.id)).is("cobro_id", null).select("id");
+    if (e2) throw e2;
+    if (!upd || !upd.length) {
+      await sb.from("cobros").delete().eq("id", cobro.id);
+      throw new Error("ya cobrado");
+    }
+    if (g.tipo === "mesa" && g.mesa_id) await sb.from("mesas").update({ estado: "libre" }).eq("id", g.mesa_id);
+
+    aviso("✅ Cobro registrado");
+    imprimirTicket(cobro, g.pedidos, E.perfil.nombre);
+    E.modal = null;
+  } catch (e) {
+    aviso("No se pudo cobrar. Revisá si ya fue cobrado", true);
+  }
+  E.enviando = false;
+  await cargarPorCobrar();
+  dibujar();
+}
+
+// ---------------- Tickets ----------------
+function armarTicket(c, pedidos, cajero) {
+  const mesaNum = pedidos[0]?.mesas?.numero ?? c.mesas?.numero ?? "?";
+  const donde = c.tipo === "mesa" ? `MESA ${mesaNum}` : c.tipo === "delivery" ? "DELIVERY" : "RETIRO EN LOCAL";
+  const items = agrupar(pedidos).map((i) =>
+    `<div class="fila"><span>${i.cantidad}x ${esc(i.nombre)}</span><span>${dinero(i.cantidad * i.precio)}</span></div>`).join("");
+  return `
+    <div class="centro"><h1>${esc(NOMBRE_LOCAL)}</h1>
+      ${DIRECCION_LOCAL ? `<div class="chico">${esc(DIRECCION_LOCAL)}</div>` : ""}
+      ${TELEFONO_LOCAL ? `<div class="chico">Tel: ${esc(TELEFONO_LOCAL)}</div>` : ""}</div>
+    <hr>
+    <div class="centro"><b>TICKET #${c.id}</b></div>
+    <div class="fila"><span>${fmtFecha(c.creado_en)}</span><span>${donde}</span></div>
+    ${cajero ? `<div class="chico">Cajero: ${esc(cajero)}</div>` : ""}
+    <hr>
+    ${items}
+    <hr>
+    <div class="fila"><span>Subtotal</span><span>${dinero(c.subtotal)}</span></div>
+    ${Number(c.descuento) > 0 ? `<div class="fila"><span>Descuento</span><span>-${dinero(c.descuento)}</span></div>` : ""}
+    ${Number(c.costo_envio) > 0 ? `<div class="fila"><span>Envío</span><span>${dinero(c.costo_envio)}</span></div>` : ""}
+    ${Number(c.propina) > 0 ? `<div class="fila"><span>Propina</span><span>${dinero(c.propina)}</span></div>` : ""}
+    <div class="fila total"><span>TOTAL</span><span>${dinero(c.total)}</span></div>
+    <hr>
+    <div class="fila"><span>Pago</span><span>${esc(c.metodo_pago)}</span></div>
+    ${c.metodo_pago === "Efectivo" && c.monto_recibido != null ? `
+      <div class="fila"><span>Recibido</span><span>${dinero(c.monto_recibido)}</span></div>
+      <div class="fila"><span>Vuelto</span><span>${dinero(c.vuelto)}</span></div>` : ""}
+    <hr>
+    <div class="centro">¡Gracias por su visita!</div>
+    <div class="centro chico">Comprobante no válido como factura</div>`;
+}
+
+function imprimirTicket(c, pedidos, cajero) {
+  $("ticket").innerHTML = armarTicket(c, pedidos, cajero);
+  setTimeout(() => window.print(), 250);
+}
+
+async function reimprimir(id) {
+  const c = E.cobros.find((x) => x.id === id); if (!c) return;
+  const { data } = await sb.from("pedidos").select("*, pedido_items(*), mesas(numero)").eq("cobro_id", id);
+  imprimirTicket(c, data || [], c.perfiles?.nombre);
+}
+
+function resumenDia() {
+  const porMetodo = {}, cuenta = {};
+  E.cobros.forEach((c) => {
+    porMetodo[c.metodo_pago] = (porMetodo[c.metodo_pago] || 0) + Number(c.total);
+    cuenta[c.metodo_pago] = (cuenta[c.metodo_pago] || 0) + 1;
+  });
+  return {
+    porMetodo, cuenta,
+    total: E.cobros.reduce((s, c) => s + Number(c.total), 0),
+    propinas: E.cobros.reduce((s, c) => s + Number(c.propina), 0),
+    descuentos: E.cobros.reduce((s, c) => s + Number(c.descuento), 0)
+  };
+}
+
+function imprimirCierre() {
+  const r = resumenDia();
+  $("ticket").innerHTML = `
+    <div class="centro"><h1>${esc(NOMBRE_LOCAL)}</h1><h2>CIERRE DE CAJA</h2></div>
+    <div class="fila"><span>${new Date().toLocaleDateString("es-AR")}</span><span>${esc(E.perfil.nombre)}</span></div>
+    <hr>
+    ${Object.keys(r.porMetodo).map((m) => `<div class="fila"><span>${esc(m)} (${r.cuenta[m]})</span><span>${dinero(r.porMetodo[m])}</span></div>`).join("") || "<div>Sin cobros</div>"}
+    <hr>
+    <div class="fila"><span>Cobros</span><span>${E.cobros.length}</span></div>
+    <div class="fila"><span>Descuentos</span><span>${dinero(r.descuentos)}</span></div>
+    <div class="fila"><span>Propinas</span><span>${dinero(r.propinas)}</span></div>
+    <div class="fila total"><span>TOTAL</span><span>${dinero(r.total)}</span></div>
+    <hr>
+    <div class="centro chico">Impreso ${fmtFecha(new Date())}</div>`;
+  setTimeout(() => window.print(), 250);
+}
+
+// ---------------- Vistas ----------------
+function barra() {
+  return `<div class="barra">
+      <div><h1>💵 CAJA · ${esc(NOMBRE_LOCAL)}</h1><div class="sub">${esc(E.perfil.nombre)}</div></div>
+      <button class="btn-chico" onclick="salir()">Salir</button></div>
+    <div class="tabs">
+      <button class="tab ${E.tab === "cobrar" ? "on" : ""}" onclick="irTab('cobrar')">Por cobrar${E.grupos.length ? ` (${E.grupos.length})` : ""}</button>
+      <button class="tab ${E.tab === "dia" ? "on" : ""}" onclick="irTab('dia')">Cobrados hoy</button></div>`;
+}
+
+function vistaCobrar() {
+  if (!E.grupos.length) return `<div class="vacio">No hay pedidos por cobrar ☕</div>`;
+  return `<div class="grid">${E.grupos.map((g) => {
+    const titulo = g.tipo === "mesa" ? `Mesa ${g.mesa ?? "?"}` : g.tipo === "delivery" ? "Delivery" : "Retiro";
+    const items = g.pedidos.flatMap((p) => p.pedido_items || []);
+    const resumen = items.slice(0, 4).map((i) => `${i.cantidad}x ${esc(i.nombre)}`).join(", ") + (items.length > 4 ? ` y ${items.length - 4} más` : "");
+    const hora = new Date(g.desde).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" });
+    return `<button class="tarjeta" onclick="abrirCobro('${g.clave}')">
+      <div class="t-top"><b>${titulo}</b><span class="tag">${g.pedidos.length} pedido${g.pedidos.length > 1 ? "s" : ""}</span></div>
+      <div class="t-meta">${hora}${g.cliente ? " · " + esc(g.cliente) : ""}</div>
+      <div class="t-items">${resumen}</div>
+      <div class="t-total">${dinero(totalGrupo(g))}</div></button>`;
+  }).join("")}</div>`;
+}
+
+function vistaModal() {
+  const m = E.modal, g = m.g;
+  const titulo = g.tipo === "mesa" ? `Mesa ${g.mesa ?? "?"}` : g.tipo === "delivery" ? "Delivery" : "Retiro";
+  const items = agrupar(g.pedidos);
+  const rapidos = [1000, 2000, 5000, 10000, 20000];
+  return `<div class="fondo" onclick="if(event.target===this)cerrarModal()"><div class="modal">
+    <div class="m-head"><h3>Cobrar · ${titulo}</h3><button class="x" onclick="cerrarModal()">✕</button></div>
+    <div class="m-body">
+      <div class="resumen">${items.map((i) => `<div class="r-fila"><span>${i.cantidad}x ${esc(i.nombre)}</span><span>${dinero(i.cantidad * i.precio)}</span></div>`).join("")}</div>
+      ${g.tipo === "delivery" ? `<div class="datos">📍 ${esc(g.zona || "")} ${esc(g.direccion || "")} · ${esc(g.telefono || "")}</div>` : ""}
+      <div class="g2">
+        <div><label class="campo">Descuento</label>
+          <div class="fila-in">
+            <input type="number" inputmode="decimal" min="0" value="${esc(m.descValor)}" oninput="cambio('descValor',this.value)">
+            <select onchange="cambio('descTipo',this.value)">
+              <option value="monto" ${m.descTipo === "monto" ? "selected" : ""}>$</option>
+              <option value="pct" ${m.descTipo === "pct" ? "selected" : ""}>%</option></select></div></div>
+        <div><label class="campo">Propina ($)</label>
+          <input type="number" inputmode="decimal" min="0" value="${esc(m.propina)}" oninput="cambio('propina',this.value)"></div>
+      </div>
+      <div class="totales" id="totales"></div>
+      <div><label class="campo">Método de pago</label>
+        <div class="metodos">${METODOS.map((x) => `<button class="metodo ${m.metodo === x ? "on" : ""}" data-m="${x}" onclick="elegirMetodo('${x}')">${ICONOS[x]} ${x}</button>`).join("")}</div></div>
+      <div id="bloqueEfectivo" style="display:${m.metodo === "Efectivo" ? "block" : "none"}">
+        <label class="campo">Recibido en efectivo</label>
+        <input id="inRecibido" type="number" inputmode="decimal" min="0" placeholder="Vacío = monto exacto" value="${esc(m.recibido)}" oninput="cambio('recibido',this.value)">
+        <div class="rapidos"><button onclick="rapido(0)">Exacto</button>${rapidos.map((v) => `<button onclick="rapido(${v})">${dinero(v)}</button>`).join("")}</div>
+        <div class="vuelto" id="vueltoBox"></div>
+      </div>
+    </div>
+    <div class="m-pie">
+      <button class="btn-sec" onclick="cerrarModal()">Cancelar</button>
+      <button class="btn-principal" id="btnCobrar" onclick="confirmarCobro()">${E.enviando ? "Cobrando…" : "Cobrar e imprimir 🖨"}</button>
+    </div>
+  </div></div>`;
+}
+
+function vistaDia() {
+  const r = resumenDia();
+  const kpis = Object.keys(r.porMetodo).map((m) =>
+    `<div class="kpi"><div class="v">${dinero(r.porMetodo[m])}</div><div class="t">${ICONOS[m] || ""} ${esc(m)} (${r.cuenta[m]})</div></div>`).join("");
+  return `<div class="kpis">
+      <div class="kpi"><div class="v">${dinero(r.total)}</div><div class="t">Total del día</div></div>
+      <div class="kpi"><div class="v">${E.cobros.length}</div><div class="t">Cobros</div></div>
+      ${kpis}
+      <div class="kpi"><div class="v">${dinero(r.propinas)}</div><div class="t">Propinas</div></div>
+    </div>
+    <div style="margin-bottom:12px"><button class="btn-sec" onclick="imprimirCierre()">🖨 Imprimir cierre de caja</button></div>
+    <div class="lista">${E.cobros.length ? E.cobros.map((c) => {
+      const donde = c.tipo === "mesa" ? `Mesa ${c.mesas?.numero ?? "?"}` : c.tipo === "delivery" ? "Delivery" : "Retiro";
+      return `<div class="cobro">
+        <div class="info"><div class="nom">#${c.id} · ${donde}</div>
+          <div class="det">${fmtFecha(c.creado_en)} · ${esc(c.metodo_pago)}${c.perfiles?.nombre ? " · " + esc(c.perfiles.nombre) : ""}</div></div>
+        <div class="mto">${dinero(c.total)}</div>
+        <button class="btn-chico" onclick="reimprimir(${c.id})">🖨</button></div>`;
+    }).join("") : `<div class="vacio">Todavía no hay cobros hoy</div>`}</div>`;
+}
+
+function dibujar() {
+  if (!E.perfil) {
+    $app.innerHTML = `<div class="login">
+      <h2>💵 Caja · ${esc(NOMBRE_LOCAL)}</h2>
+      <p style="color:var(--mu);font-size:.9rem">Ingresá con tu cuenta de caja o de dueño.</p>
+      <input id="correo" type="email" placeholder="Correo" autocomplete="username">
+      <input id="clave" type="password" placeholder="Contraseña" autocomplete="current-password" onkeydown="if(event.key==='Enter')ingresar()">
+      <button class="btn-principal" onclick="ingresar()">Ingresar</button>
+      <div class="error">${E.error}</div></div>`;
+    return;
+  }
+  $app.innerHTML = barra() + `<div class="cont">${E.tab === "cobrar" ? vistaCobrar() : vistaDia()}</div>` + (E.modal ? vistaModal() : "");
+  if (E.modal) refrescarTotales();
+}
+
+(async function () {
+  dibujar();
+  const { data } = await sb.auth.getSession();
+  if (data.session) await iniciar(data.session.user);
+})();
+</script>
+</body>
+</html>
