@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1a1a1a">
+<title>Viser Café</title>
+<style>
+  :root { --am:#f5c518; --am2:#d4a900; --ng:#0d0d0d; --gr:#1a1a1a; --cd:#222; --sf:#2b2b2b; --bd:#333; --bl:#f5f0e8; --mu:#888; --linea:3px; }
+  * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  body { font-family:system-ui,-apple-system,sans-serif; background:var(--ng); color:var(--bl); min-height:100vh; }
+  .wrap { max-width:980px; margin:0 auto; padding:32px 18px 48px; }
+
+  .cabecera { text-align:center; margin-bottom:26px; }
+  .cabecera .sub { color:var(--mu); font-size:.85rem; letter-spacing:1px; text-transform:uppercase; margin-top:6px; }
+
+  /* Raíz del árbol */
+  .root { position:relative; background:var(--am); color:#000; border-radius:20px; padding:18px 20px; display:flex; align-items:center; gap:14px; box-shadow:0 6px 24px rgba(245,197,24,.25); }
+  .root .ico { font-size:2.2rem; line-height:1; }
+  .root h1 { font-size:1.6rem; letter-spacing:1px; line-height:1.1; }
+  .root p { font-size:.82rem; font-weight:700; opacity:.75; margin-top:2px; }
+  .root::after { content:""; position:absolute; left:30px; top:100%; height:14px; border-left:var(--linea) solid var(--am); }
+
+  /* Ramas (móvil: árbol vertical) */
+  .branches { list-style:none; margin:14px 0 0 30px; padding:0; }
+  .branches li { position:relative; padding:8px 0 8px 34px; }
+  .branches li::before { content:""; position:absolute; left:0; top:0; bottom:0; border-left:var(--linea) solid var(--am); }
+  .branches li:last-child::before { bottom:50%; }
+  .branches li::after { content:""; position:absolute; left:0; top:50%; width:30px; border-top:var(--linea) solid var(--am); }
+
+  /* Nodos */
+  .nodo { display:flex; align-items:center; gap:14px; background:var(--cd); border:2px solid var(--bd); border-radius:18px; padding:16px; text-decoration:none; color:var(--bl); transition:transform .15s, border-color .15s, box-shadow .15s; }
+  .nodo:hover, .nodo:focus-visible { border-color:var(--am); transform:translateY(-2px); box-shadow:0 8px 22px rgba(0,0,0,.45); outline:none; }
+  .nodo:active { border-color:var(--am); background:var(--sf); }
+  .nodo .ico { font-size:2rem; line-height:1; flex-shrink:0; width:52px; height:52px; border-radius:14px; background:var(--sf); display:flex; align-items:center; justify-content:center; }
+  .nodo .txt { flex:1; min-width:0; }
+  .nodo h2 { font-size:1.15rem; color:var(--am); }
+  .nodo p { font-size:.82rem; color:#bbb; margin-top:3px; line-height:1.35; }
+  .nodo .flecha { color:var(--mu); font-size:1.3rem; flex-shrink:0; }
+
+  .ayuda { display:flex; width:max-content; margin:30px auto 0; align-items:center; gap:8px; background:var(--cd); color:var(--bl); border:2px solid var(--bd); border-radius:50px; padding:12px 22px; text-decoration:none; font-weight:700; font-size:.95rem; transition:border-color .15s, color .15s; }
+  .ayuda:hover, .ayuda:focus-visible { border-color:var(--am); color:var(--am); outline:none; }
+  .pie { text-align:center; color:var(--mu); font-size:.75rem; margin-top:34px; }
+
+  /* Escritorio: árbol horizontal */
+  @media (min-width:760px) {
+    .root { max-width:380px; margin:0 auto; justify-content:center; }
+    .root::after { left:50%; margin-left:-1.5px; height:28px; }
+    .branches { display:flex; justify-content:center; align-items:stretch; margin:28px 0 0; }
+    .branches li { flex:1 1 0; max-width:230px; padding:28px 8px 0; }
+    .branches li::before { left:0; right:0; top:0; bottom:auto; height:0; border-left:0; border-top:var(--linea) solid var(--am); }
+    .branches li:first-child::before { left:50%; }
+    .branches li:last-child::before { right:50%; bottom:auto; }
+    .branches li:only-child::before { display:none; }
+    .branches li::after { left:50%; top:0; width:0; height:28px; margin-left:-1.5px; border-top:0; border-left:var(--linea) solid var(--am); }
+    .nodo { flex-direction:column; text-align:center; height:100%; padding:22px 14px; }
+    .nodo .flecha { display:none; }
+  }
+</style>
+</head>
+<body>
+
+<script>
+  // ── Configuración ──
+  const NOMBRE_LOCAL = "Viser Café";
+  const ACCESOS = [
+    { icono: "👑", titulo: "Dueño",   texto: "Productos, precios, reportes y empleados", url: "dueno.html" },
+    { icono: "🍽️", titulo: "Mozo",    texto: "Tomar pedidos desde la mesa",             url: "mozo.html" },
+    { icono: "🧾", titulo: "Comanda", texto: "Pedidos de cocina e impresión",           url: "comanda.html" },
+    { icono: "💵", titulo: "Caja",    texto: "Cobros, turnos y cierre de caja",         url: "caja.html" }
+  ];
+</script>
+
+<main class="wrap">
+  <div class="cabecera">
+    <div class="sub">Sistema de gestión</div>
+  </div>
+
+  <div class="root">
+    <span class="ico">☕</span>
+    <div>
+      <h1 id="nombre"></h1>
+      <p>Elegí tu puesto</p>
+    </div>
+  </div>
+
+  <ul class="branches" id="ramas"></ul>
+
+  <a class="ayuda" href="ayuda.html">❓ Manual de uso</a>
+
+  <div class="pie" id="pie"></div>
+</main>
+
+<script>
+  document.title = NOMBRE_LOCAL;
+  document.getElementById("nombre").textContent = NOMBRE_LOCAL;
+  document.getElementById("pie").textContent = NOMBRE_LOCAL + " · Sistema de pedidos y caja";
+
+  const ul = document.getElementById("ramas");
+  ACCESOS.forEach((a) => {
+    const li = document.createElement("li");
+    const enlace = document.createElement("a");
+    enlace.className = "nodo";
+    enlace.href = a.url;
+
+    const ico = document.createElement("span");
+    ico.className = "ico"; ico.textContent = a.icono;
+
+    const txt = document.createElement("div");
+    txt.className = "txt";
+    const h = document.createElement("h2"); h.textContent = a.titulo;
+    const p = document.createElement("p"); p.textContent = a.texto;
+    txt.append(h, p);
+
+    const flecha = document.createElement("span");
+    flecha.className = "flecha"; flecha.textContent = "›";
+
+    enlace.append(ico, txt, flecha);
+    li.appendChild(enlace);
+    ul.appendChild(li);
+  });
+</script>
+</body>
+</html>

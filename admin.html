@@ -169,11 +169,30 @@ async function pintarEstado(){
         </div>
       </div>
     </div>
+    <div class="card" id="bloqueUso"><h3>Uso de almacenamiento</h3><div class="vacio">Cargando…</div></div>
     ${ultimo ? `<div class="card"><h3>Último pago</h3>
       <div class="fila"><span>${fecha(ultimo.creado_en)}</span><span>${dinero(ultimo.monto)}</span>
       <span>${esc(ultimo.metodo||"–")}</span>
       ${ultimo.comprobante ? `<a href="${esc(ultimo.comprobante)}" target="_blank" style="color:var(--am)">Comprobante</a>` : ""}
       </div></div>` : ""}`;
+  pintarUso();
+}
+
+const LIM_DB = 500*1024*1024, LIM_ST = 1024*1024*1024;  // plan gratuito de Supabase
+function fmtMB(n){ return n>=1073741824 ? (n/1073741824).toFixed(2)+" GB" : (n/1048576).toFixed(1)+" MB"; }
+function barraUso(nom, usado, lim){
+  const p = Math.min(100, usado/lim*100), c = p>=90 ? "var(--rj)" : p>=70 ? "var(--am)" : "var(--vd)";
+  return `<div style="margin-bottom:14px"><div class="fila" style="justify-content:space-between"><b>${nom}</b><span style="color:var(--mu);font-size:.85rem">${fmtMB(usado)} de ${fmtMB(lim)} · ${p.toFixed(1)}%</span></div>
+    <div class="barra-progreso"><div style="width:${Math.max(p,1)}%;background:${c}"></div></div>
+    ${p>=90 ? `<div style="color:var(--rj);font-size:.8rem;margin-top:4px">⚠ Casi lleno: pasá al plan Pro o limpiá datos.</div>` : p>=70 ? `<div style="color:var(--am);font-size:.8rem;margin-top:4px">Se está llenando: andá pensando en el plan Pro.</div>` : ""}</div>`;
+}
+async function pintarUso(){
+  const c = $("bloqueUso"); if(!c) return;
+  const {data,error} = await sb.rpc("uso_almacenamiento");
+  const r = data?.[0];
+  if(error || !r){ c.innerHTML = `<h3>Uso de almacenamiento</h3><div class="vacio">No disponible. ¿Ejecutaste uso_almacenamiento.sql?</div>`; return; }
+  c.innerHTML = `<h3>Uso de almacenamiento</h3>${barraUso("Base de datos", Number(r.db_bytes), LIM_DB)}${barraUso("Fotos de productos", Number(r.storage_bytes), LIM_ST)}
+    <div style="font-size:.8rem;color:var(--mu)">${r.pedidos} pedidos · ${r.fotos} fotos · límites del plan gratuito</div>`;
 }
 
 async function toggleSuspender(suspender){
