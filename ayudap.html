@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1a1a1a">
+<title>Manual de uso - Viser Café</title>
+<style>
+  :root { --am:#f5c518; --am2:#d4a900; --ng:#0d0d0d; --gr:#1a1a1a; --cd:#222; --sf:#2b2b2b; --bd:#333; --bl:#f5f0e8; --mu:#9a9a9a; --vd:#25d366; --rj:#e63b2e; }
+  * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  html { scroll-behavior:smooth; scroll-padding-top:70px; }
+  body { font-family:system-ui,-apple-system,sans-serif; background:var(--ng); color:var(--bl); line-height:1.55; }
+  a { color:var(--am); }
+
+  .top { background:var(--gr); border-bottom:3px solid var(--am); position:sticky; top:0; z-index:50; }
+  .top-in { max-width:900px; margin:0 auto; padding:10px 16px; display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .top h1 { font-size:1.05rem; color:var(--am); letter-spacing:.5px; }
+  .btn { background:var(--sf); color:var(--bl); border:1px solid var(--bd); border-radius:50px; padding:8px 14px; font-size:.82rem; font-weight:700; text-decoration:none; cursor:pointer; font-family:inherit; white-space:nowrap; }
+  .btn:hover { border-color:var(--am); color:var(--am); }
+  .btn.amarillo { background:var(--am); color:#000; border-color:var(--am); }
+
+  .wrap { max-width:900px; margin:0 auto; padding:22px 16px 60px; }
+  .intro h2 { font-size:1.7rem; color:var(--am); line-height:1.15; }
+  .intro p { color:#c9c9c9; margin-top:8px; }
+
+  .buscar { margin:18px 0 6px; }
+  .buscar input { width:100%; background:var(--sf); border:1px solid var(--bd); color:var(--bl); border-radius:14px; padding:13px 14px; font-size:1rem; font-family:inherit; }
+  .buscar input:focus { outline:none; border-color:var(--am); }
+  #sinResultados { display:none; color:var(--mu); text-align:center; padding:26px 0; }
+
+  .chips { display:flex; gap:8px; flex-wrap:wrap; margin:14px 0 4px; }
+  .chip { background:var(--cd); border:1px solid var(--bd); border-radius:50px; padding:8px 14px; font-size:.85rem; font-weight:700; color:var(--bl); text-decoration:none; }
+  .chip:hover { border-color:var(--am); color:var(--am); }
+
+  section { margin-top:34px; }
+  section > h2 { font-size:1.3rem; color:var(--am); display:flex; align-items:center; gap:10px; margin-bottom:4px; }
+  section > .lead { color:var(--mu); font-size:.92rem; margin-bottom:12px; }
+
+  details { background:var(--cd); border:1px solid var(--bd); border-radius:14px; margin-bottom:10px; overflow:hidden; }
+  details[open] { border-color:#4a4a4a; }
+  summary { cursor:pointer; padding:14px 16px; font-weight:800; list-style:none; display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  summary::-webkit-details-marker { display:none; }
+  summary::after { content:"＋"; color:var(--am); font-weight:900; flex-shrink:0; }
+  details[open] summary::after { content:"−"; }
+  .cuerpo { padding:0 16px 16px; color:#d6d6d6; }
+  .cuerpo p { margin-top:10px; }
+  .cuerpo ol, .cuerpo ul { margin:10px 0 0 22px; }
+  .cuerpo li { margin-top:6px; }
+  .cuerpo b { color:var(--bl); }
+  .nota { margin-top:12px; background:rgba(245,197,24,.08); border:1px solid var(--am); border-radius:12px; padding:10px 12px; font-size:.9rem; }
+  .ojo { margin-top:12px; background:rgba(230,59,46,.08); border:1px solid var(--rj); border-radius:12px; padding:10px 12px; font-size:.9rem; }
+  code, kbd { background:var(--sf); border:1px solid var(--bd); border-radius:6px; padding:1px 6px; font-size:.88em; }
+
+  table { width:100%; border-collapse:collapse; margin-top:10px; font-size:.9rem; }
+  th { text-align:left; color:var(--mu); font-size:.72rem; letter-spacing:1px; text-transform:uppercase; padding:8px; border-bottom:2px solid var(--bd); }
+  td { padding:9px 8px; border-bottom:1px solid var(--bd); vertical-align:top; }
+  .tw { overflow-x:auto; }
+
+  .pie { margin-top:46px; border-top:1px solid var(--bd); padding-top:18px; text-align:center; color:var(--mu); font-size:.85rem; }
+
+  @media print {
+    body { background:#fff; color:#000; }
+    .top, .buscar, .chips, .btn { display:none !important; }
+    details, .nota, .ojo { background:#fff !important; border:1px solid #999 !important; color:#000 !important; break-inside:avoid; }
+    .cuerpo, .intro p, section > .lead, .pie { color:#000 !important; }
+    h1, h2, summary, .cuerpo b, a { color:#000 !important; }
+    summary::after { content:""; }
+    code, kbd { background:#eee; border-color:#bbb; color:#000; }
+    th, td { border-color:#999; color:#000; }
+  }
+</style>
+</head>
+<body>
+
+<script>const NOMBRE_LOCAL = "Viser Café";</script>
+
+<header class="top">
+  <div class="top-in">
+    <h1>📖 Manual de uso</h1>
+    <div style="display:flex;gap:8px">
+      <button class="btn" onclick="imprimirManual()">🖨 Imprimir</button>
+      <a class="btn amarillo" href="index.html">← Inicio</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <div class="intro">
+    <h2 id="titulo"></h2>
+    <p>Esta guía explica, paso a paso, cómo usar cada pantalla del sistema. Tocá un tema para abrirlo, o escribí una palabra en el buscador (por ejemplo <b>cierre</b>, <b>propina</b> o <b>impresora</b>).</p>
+  </div>
+
+  <div class="buscar"><input id="buscar" type="search" placeholder="🔍 Buscar en el manual…" autocomplete="off"></div>
+  <div class="chips">
+    <a class="chip" href="#primeros">🚀 Primeros pasos</a>
+    <a class="chip" href="#mozo">🍽️ Mozo</a>
+    <a class="chip" href="#caja">💵 Caja</a>
+    <a class="chip" href="#dueno">👑 Dueño</a>
+    <a class="chip" href="#comanda">🧾 Comanda</a>
+    <a class="chip" href="#impresora">🖨 Impresora</a>
+    <a class="chip" href="#faq">❓ Problemas</a>
+  </div>
+  <div id="sinResultados">No encontramos nada con esa palabra. Probá con otra.</div>
+
+  <!-- ===================== PRIMEROS PASOS ===================== -->
+  <section id="primeros">
+    <h2>🚀 Primeros pasos</h2>
+    <p class="lead">Lo básico para empezar a trabajar.</p>
+
+    <details open>
+      <summary>Cómo entrar al sistema</summary>
+      <div class="cuerpo">
+        <ol>
+          <li>Abrí la página de inicio (<b>index.html</b>). Ahí vas a ver un árbol con los puestos: Dueño, Mozo, Comanda y Caja.</li>
+          <li>Tocá el puesto que te corresponde.</li>
+          <li>Escribí tu <b>correo</b> y tu <b>contraseña</b> y tocá <b>Ingresar</b>.</li>
+        </ol>
+        <p>Cada persona tiene su propio usuario. Te lo da el encargado del local y no se comparte con otros.</p>
+        <div class="nota">Al terminar tu turno o si le pasás el equipo a otra persona, tocá siempre <b>Salir</b>. Si no, la otra persona entra con tu usuario.</div>
+      </div>
+    </details>
+
+    <details>
+      <summary>Qué puede hacer cada puesto</summary>
+      <div class="cuerpo">
+        <div class="tw"><table>
+          <tr><th>Puesto</th><th>Pantalla</th><th>Para qué sirve</th></tr>
+          <tr><td>🍽️ Mozo</td><td>mozo.html</td><td>Tomar pedidos desde el celular, en la mesa.</td></tr>
+          <tr><td>💵 Caja</td><td>caja.html</td><td>Cobrar, imprimir tickets y comandas, cargar pedidos, retiros y gastos, y cerrar el turno.</td></tr>
+          <tr><td>🧾 Comanda</td><td>comanda.html</td><td>Pantalla de cocina que imprime sola cada pedido (opcional).</td></tr>
+          <tr><td>👑 Dueño</td><td>dueno.html</td><td>Precios, fotos, productos, empleados y reportes de ventas.</td></tr>
+        </table></div>
+        <p>El dueño también puede entrar a la caja.</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>El recorrido de un pedido</summary>
+      <div class="cuerpo">
+        <ol>
+          <li>El <b>mozo</b> toma el pedido en la mesa y lo envía a cocina.</li>
+          <li>La <b>comanda</b> se imprime para la cocina (desde la caja o desde la pantalla de comanda).</li>
+          <li>Cuando el cliente pide la cuenta, la <b>caja</b> cobra e imprime el ticket.</li>
+          <li>La mesa queda libre automáticamente.</li>
+        </ol>
+        <p>Los pedidos para llevar y de delivery se cargan desde la caja y siguen el mismo camino.</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>Las pantallas se actualizan solas</summary>
+      <div class="cuerpo">
+        <p>No hace falta recargar la página: los pedidos nuevos aparecen en unos pocos segundos. En la caja hay un puntito arriba: <b style="color:var(--vd)">verde</b> significa que hay conexión y <b style="color:var(--rj)">rojo</b> que se perdió. Si queda en rojo, revisá el internet.</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- ===================== MOZO ===================== -->
+  <section id="mozo">
+    <h2>🍽️ Mozo</h2>
+    <p class="lead">Se usa desde el celular, con una sola mano.</p>
+
+    <details>
+      <summary>Tomar un pedido en una mesa</summary>
+      <div class="cuerpo">
+        <ol>
+          <li>Ingresá a <b>mozo.html</b> con tu usuario.</li>
+          <li>Tocá la <b>mesa</b>. Los colores indican el estado: <b>libre</b>, <b>ocupada</b> o <b>por cobrar</b>.</li>
+          <li>Elegí la categoría (arriba) y tocá <b>+</b> en cada producto. Con <b>−</b> sacás uno.</li>
+          <li>Tocá <b>Revisar pedido</b>.</li>
+          <li>Podés escribir una <b>aclaración</b> debajo de cada producto (por ejemplo "sin cebolla" o "bien cocido") y <b>notas generales</b> para la cocina.</li>
+          <li>Tocá <b>Enviar a cocina 🔥</b>.</li>
+        </ol>
+        <div class="nota">Si aparece "No se pudo enviar, probá de nuevo", revisá que el celular tenga internet y volvé a tocar el botón. El pedido no se pierde.</div>
+      </div>
+    </details>
+
+    <details>
+      <summary>Agregar más a una mesa que ya pidió</summary>
+      <div class="cuerpo">
+        <p>Entrá a la misma mesa. Arriba vas a ver un recuadro amarillo con <b>lo que ya se envió a cocina</b>, para no repetirlo. Cargá solo lo nuevo y envialo. Los pedidos de una misma mesa se cobran juntos.</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>Salones y unir mesas</summary>
+      <div class="cuerpo">
+        <p>Arriba del plano hay una pestaña por salón (por ejemplo <b>Interior</b> o <b>Barra</b>). Las mesas aparecen ubicadas como en el local.</p>
+        <p><b>Para un grupo grande</b>: tocá <b>🔗 Unir mesas</b>, tocá las mesas que se juntan y confirmá con <b>✔ Unir</b>. Quedan como una sola: un pedido y una cuenta. Solo una de las mesas puede tener pedido abierto. Se separan solas al cobrar o liberar la mesa, o con <b>✂ Separar mesas</b>.</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>Pedir la cuenta y liberar la mesa</summary>
+      <div class="cuerpo">
+        <ul>
+          <li><b>💵 Pedir cuenta</b>: marca la mesa como "por cobrar" para avisar a la caja.</li>
+          <li><b>✔ Liberar mesa</b>: la deja libre. Normalmente no hace falta, porque la caja la libera sola al cobrar.</li>
+        </ul>
+      </div>
+    </details>
+  </section>
+
+  <!-- ===================== CAJA ===================== -->
+  <section id="caja">
+    <h2>💵 Caja</h2>
+    <p class="lead">Arriba hay cinco pestañas: <b>Por cobrar</b>, <b>Comandas</b>, <b>Nuevo pedido</b>, <b>Turno</b> e <b>Historial</b>.</p>
+
+    <details>
+      <summary>Abrir el turno (obligatorio para cobrar)</summary>
+      <div class="cuerpo">
+        <ol>
+          <li>Ingresá a <b>caja.html</b>.</li>
+          <li>Si no hay turno abierto, la pantalla te lo pide. <b>Contá el efectivo</b> que hay en la caja y escribilo en <b>Efectivo en caja (fondo inicial)</b>.</li>
+          <li>Tocá <b>Abrir turno</b>. Arriba aparece <b>TURNO #número</b> en verde.</li>
+        </ol>
+        <p>Si el turno anterior dejó plata en la caja, el sistema te la sugiere como fondo inicial.</p>
+        <div class="ojo">Sin turno abierto <b>no se puede cobrar</b>. Sí se pueden recibir pedidos y mandarlos a cocina.</div>
+      </div>
+    </details>
+
+    <details>
+      <summary>Cobrar un pedido</summary>
+      <div class="cuerpo">
+        <ol>
+          <li>En <b>Por cobrar</b> tocá la tarjeta de la mesa o del pedido. Los pedidos de una misma mesa aparecen juntos.</li>
+          <li>Si corresponde, cargá un <b>descuento</b> (en $ o en %) y una <b>propina</b>.</li>
+          <li>Elegí el método: <b>Efectivo</b>, <b>Transferencia</b>, <b>Tarjeta</b> o <b>Mercado Pago</b>.</li>
+          <li>En <b>efectivo</b>, escribí cuánto te dieron o tocá un botón rápido ($1.000, $2.000, $5.000…). El sistema calcula el <b>vuelto</b>. Con <b>Exacto</b> se cobra el monto justo.</li>
+          <li>Tocá <b>Cobrar e imprimir 🖨</b>. Sale el ticket y la mesa queda libre.</li>
+        </ol>
+        <div class="nota">Si mientras cobrás el mozo agrega algo a esa mesa, aparece un aviso amarillo. Ese pedido nuevo <b>no entra en este cobro</b>: queda pendiente para cobrarlo después. Y si otra caja ya cobró ese pedido, el botón se desactiva.</div>
+      </div>
+    </details>
+
+    <details>
+      <summary>Cargar un pedido desde la caja (mesa, para llevar o delivery)</summary>
+      <div class="cuerpo">
+        <ol>
+          <li>Entrá a la pestaña <b>➕ Nuevo pedido</b>.</li>
+          <li>Elegí el tipo: <b>Mesa</b>, <b>Para llevar</b> o <b>Delivery</b>.</li>
+          <li>Completá los datos: la mesa; o el nombre del cliente; o, en delivery, nombre, teléfono, dirección y <b>zona</b> (el costo de envío se suma solo).</li>
+          <li>Buscá los productos o recorré las categorías y tocá <b>+</b>.</li>
+          <li>Tocá <b>Revisar pedido</b>, agregá aclaraciones si hace falta y elegí:
+            <ul>
+              <li><b>Enviar a cocina 🔥</b>: el pedido queda pendiente de cobro.</li>
+              <li><b>Enviar y cobrar 💵</b>: lo envía y abre el cobro enseguida (requiere turno abierto).</li>
+            </ul>
+          </li>
+        </ol>
+        <p>El casillero <b>"Imprimir la comanda de este pedido ahora"</b> arranca sin tildar. Si no lo tildás, la comanda queda en la pestaña <b>Comandas</b> para imprimirla cuando quieras.</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>Imprimir las comandas de cocina</summary>
+      <div class="cuerpo">
+        <p>La caja <b>nunca imprime una comanda sola</b>: la imprime el cajero con un botón.</p>
+        <ol>
+          <li>Cuando llega un pedido nuevo, aparece un aviso <b>🧾 Nueva comanda para imprimir</b> y la pestaña <b>Comandas</b> muestra un número.</li>
+          <li>Entrá a <b>Comandas</b>. Los pedidos sin imprimir están arriba, en "Para imprimir".</li>
+          <li>Tocá <b>🖨 Imprimir comanda</b> en cada uno. Pasa a "Ya impresas".</li>
+        </ol>
+        <p>Si se atascó el papel, en "Ya impresas" tenés el botón <b>Reimprimir</b> (se guardan las últimas 12 horas).</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>Retiros y gastos de efectivo</summary>
+      <div class="cuerpo">
+        <p>Cada vez que saques plata de la caja durante el turno, anotala para que el cierre cuadre.</p>
+        <ol>
+          <li>Entrá a la pestaña <b>Turno</b> y tocá <b>➖ Retiro o gasto</b>.</li>
+          <li>Elegí si es un <b>retiro</b> (por ejemplo, llevar efectivo a la caja fuerte) o un <b>gasto</b> (una compra o un pago a un proveedor).</li>
+          <li>Escribí el <b>monto</b> y el <b>motivo</b>, y tocá <b>Guardar</b>.</li>
+        </ol>
+      </div>
+    </details>
+
+    <details>
+      <summary>Cerrar el turno y cambio de turno</summary>
+      <div class="cuerpo">
+        <ol>
+          <li>Entrá a <b>Turno</b> y tocá <b>Cerrar turno</b>.</li>
+          <li>Vas a ver cuánto <b>debería haber</b> en la caja: fondo inicial + ventas en efectivo − retiros − gastos.</li>
+          <li><b>Contá los billetes</b> y escribí el total en <b>Efectivo contado</b>. El sistema te dice si hay <b>faltante</b>, <b>sobrante</b> o si la caja está <b>cuadrada</b>.</li>
+          <li>En <b>Efectivo que dejás en caja</b> escribí lo que queda para el próximo turno. Si lo dejás vacío, queda todo. La diferencia es lo que <b>rendís</b>.</li>
+          <li>Agregá una observación si hace falta y tocá <b>Cerrar turno e imprimir 🖨</b>.</li>
+        </ol>
+        <p>El ticket del cierre sale con espacio para las <b>firmas</b> de quien entrega y de quien recibe. La persona que sigue abre su turno y el sistema le sugiere como fondo lo que dejaste.</p>
+        <div class="ojo">El cierre <b>no se puede deshacer</b>. Los pedidos que todavía no se cobraron pasan al turno siguiente.</div>
+      </div>
+    </details>
+
+    <details>
+      <summary>Historial y reimprimir tickets</summary>
+      <div class="cuerpo">
+        <ul>
+          <li>La pestaña <b>Historial</b> muestra el resumen de <b>hoy</b> por método de pago y la lista de los <b>últimos 30 turnos cerrados</b>, con su faltante o sobrante.</li>
+          <li>El botón <b>🖨</b> de cada turno reimprime su cierre.</li>
+          <li><b>🖨 Imprimir resumen del día</b> saca un ticket con los totales de hoy.</li>
+          <li>Para reimprimir el ticket de un cobro del turno actual, entrá a <b>Turno</b>, buscalo en "Cobros del turno" y tocá <b>🖨</b>.</li>
+        </ul>
+      </div>
+    </details>
+  </section>
+
+  <!-- ===================== DUEÑO ===================== -->
+  <section id="dueno">
+    <h2>👑 Dueño</h2>
+    <p class="lead">Se maneja desde <b>dueno.html</b>. En el celular, el menú queda arriba y se desliza hacia los costados.</p>
+
+    <details>
+      <summary>Resumen y pedidos</summary>
+      <div class="cuerpo">
+        <ul>
+          <li><b>Resumen</b>: ventas y pedidos de hoy, pedidos en cocina ahora y mesas ocupadas.</li>
+          <li><b>Pedidos</b>: los últimos 60 pedidos. Podés corregir el <b>estado</b> de cualquiera (nuevo, en preparación, listo, entregado o cancelado).</li>
+        </ul>
+      </div>
+    </details>
+
+    <details>
+      <summary>Cargar o cambiar productos, precios y fotos</summary>
+      <div class="cuerpo">
+        <ul>
+          <li><b>Cambiar un precio</b>: escribilo directo en el campo numérico del producto. Se guarda solo.</li>
+          <li><b>Activo / Oculto</b>: un producto oculto no aparece para vender. Sirve cuando se agota algo.</li>
+          <li><b>Editar</b>: permite cambiar nombre, descripción, categoría, precio y la <b>foto</b>. La foto se sube desde el celular o la computadora, o se pega un link.</li>
+          <li><b>+ Nuevo producto</b>: completá nombre y precio, elegí la categoría y guardá.</li>
+          <li><b>✕</b>: elimina el producto. Si ya tuvo pedidos no se puede borrar; en ese caso ocultalo.</li>
+        </ul>
+        <div class="nota">Los productos de la carta que no tenían precio visible se cargaron en <b>$0 y ocultos</b>. Poneles el precio y activalos para venderlos.</div>
+        <p>Cambiar un precio no altera los pedidos anteriores: cada pedido guarda el precio que tenía cuando se hizo.</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>Salones y plano de mesas</summary>
+      <div class="cuerpo">
+        <ol>
+          <li>Entrá a <b>Mesas</b> y tocá <b>+ Nuevo salón</b>. Ponele un nombre (Interior, Barra, Terraza…).</li>
+          <li>Tocá <b>+ Agregar mesa</b> y <b>arrastrá</b> cada mesa a su lugar, como en el local.</li>
+          <li>Tocá una mesa para cambiarle el número, pasarla a otro salón o quitarla.</li>
+        </ol>
+        <p>Mozo y caja ven el mismo plano. Un salón con mesas no se puede eliminar: primero mové las mesas.</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>Categorías y delivery</summary>
+      <div class="cuerpo">
+        <ul>
+          <li><b>Categorías</b>: cambiá el nombre y el número de <b>orden</b> (define cómo se muestran). Una categoría con productos no se puede borrar.</li>
+          <li><b>Delivery</b>: cada zona tiene su <b>precio de envío</b>. Desmarcá <b>Activa</b> para dejar de ofrecer una zona.</li>
+                  </ul>
+      </div>
+    </details>
+
+    <details>
+      <summary>Empleados y roles</summary>
+      <div class="cuerpo">
+        <p>En <b>Empleados</b> ves a todo el personal y a los clientes registrados. Para dar de alta a alguien:</p>
+        <ol>
+          <li>La persona se registra con su correo (o se le crea el usuario).</li>
+          <li>Después le elegís el <b>rol</b>: <b>mozo</b>, <b>cocina</b>, <b>caja</b> o <b>dueno</b>.</li>
+        </ol>
+        <div class="ojo">Tené cuidado de no quitarte a vos mismo el rol de dueño: el sistema te pide confirmación.</div>
+      </div>
+    </details>
+
+    <details>
+      <summary>Reportes de ventas</summary>
+      <div class="cuerpo">
+        <ul>
+          <li>Elegí el período: <b>hoy</b>, últimos <b>7</b>, <b>30</b> o <b>90 días</b>.</li>
+          <li>Vas a ver ventas totales, cantidad de pedidos, ticket promedio y lo cobrado en envíos.</li>
+          <li>Gráficos de <b>ventas por día</b>, <b>por tipo</b> (mesa, delivery, retiro) y <b>pedidos por hora</b>.</li>
+          <li>Los <b>productos más vendidos</b> con unidades y monto.</li>
+          <li><b>⬇ Exportar</b> descarga las ventas en un archivo que se abre con Excel.</li>
+        </ul>
+        <p>Los pedidos cancelados no se cuentan.</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- ===================== COMANDA ===================== -->
+  <section id="comanda">
+    <h2>🧾 Comanda (pantalla de cocina)</h2>
+    <p class="lead">Es opcional.</p>
+
+    <details>
+      <summary>Qué hace y cuándo usarla</summary>
+      <div class="cuerpo">
+        <p>La pantalla <b>comanda.html</b> se deja abierta en la computadora de la cocina. Muestra los pedidos pendientes y <b>imprime sola</b> cada pedido nuevo. Cada tarjeta permite <b>Reimprimir</b> y pasar el pedido a <b>Preparar</b>, <b>Listo</b> y <b>Entregado</b>. Para entrar hace falta un usuario de cocina, caja o dueño.</p>
+        <div class="ojo">Por ahora las comandas se imprimen desde la pestaña <b>Comandas</b> de la caja. <b>No uses los dos métodos a la vez</b>: si la pantalla de comanda está abierta, imprime todo sola y las comandas saldrían repetidas.</div>
+      </div>
+    </details>
+  </section>
+
+  <!-- ===================== IMPRESORA ===================== -->
+  <section id="impresora">
+    <h2>🖨 Impresora de tickets</h2>
+    <p class="lead">Pensado para la impresora térmica POS58 (papel de 58 mm).</p>
+
+    <details>
+      <summary>Configuración del cuadro de impresión</summary>
+      <div class="cuerpo">
+        <p>Cuando aparece el cuadro de impresión del navegador, revisá estos datos:</p>
+        <ul>
+          <li><b>Destino</b>: la impresora POS58.</li>
+          <li><b>Tamaño de papel</b>: el de la POS58, o 58 mm.</li>
+          <li><b>Márgenes</b>: Ninguno.</li>
+          <li><b>Escala</b>: 100%.</li>
+          <li><b>Encabezados y pies de página</b>: desactivados.</li>
+        </ul>
+        <p>Las veces siguientes, el navegador recuerda esta configuración.</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>Imprimir sin que aparezca el cuadro (modo quiosco)</summary>
+      <div class="cuerpo">
+        <p>Para que el ticket salga con un solo toque, sin confirmar cada vez, en Windows con Chrome:</p>
+        <ol>
+          <li>Dejá la POS58 como <b>impresora predeterminada</b> de la computadora.</li>
+          <li>Cerrá todas las ventanas de Chrome.</li>
+          <li>Hacé clic derecho en el acceso directo de Chrome y elegí <b>Propiedades</b>.</li>
+          <li>En el campo <b>Destino</b>, al final de todo, agregá un espacio y escribí <code>--kiosk-printing</code>.</li>
+          <li>Aceptá y abrí Chrome siempre con ese acceso directo.</li>
+        </ol>
+        <div class="nota">Con este modo todo lo que se imprima sale directo, sin preguntar. Usalo solo en la computadora de la caja.</div>
+      </div>
+    </details>
+
+    <details>
+      <summary>Si sale cortado o muy claro</summary>
+      <div class="cuerpo">
+        <ul>
+          <li><b>Se cortan los números de la derecha</b>: revisá que el papel configurado sea de 58 mm y los márgenes estén en Ninguno.</li>
+          <li><b>Sale muy fino o pálido</b>: en las propiedades del driver de la impresora subí la <b>densidad</b> o <b>intensidad</b> al máximo y bajá la velocidad.</li>
+          <li><b>Salen hojas en blanco o muy largas</b>: confirmá que el papel sea de rollo y el tamaño no esté en A4.</li>
+        </ul>
+      </div>
+    </details>
+  </section>
+
+  <!-- ===================== PROBLEMAS ===================== -->
+  <section id="faq">
+    <h2>❓ Problemas frecuentes</h2>
+    <p class="lead">Si algo no funciona, empezá por acá.</p>
+
+    <details>
+      <summary>"Correo o contraseña incorrectos"</summary>
+      <div class="cuerpo"><p>Revisá que el correo esté escrito igual, en minúsculas y sin espacios al final. Si no te acordás de la contraseña, pedile una nueva al encargado.</p></div>
+    </details>
+
+    <details>
+      <summary>"Esta cuenta no tiene permiso" o "no es de mozo"</summary>
+      <div class="cuerpo"><p>Estás entrando con un usuario que tiene otro rol. Cada pantalla acepta solo ciertos roles: <b>mozo</b> usa mozo.html, <b>caja</b> usa caja.html, y el <b>dueño</b> entra a todas las suyas. Entrá con el usuario correcto, y si tu rol está mal, el dueño lo cambia en <b>Empleados</b>.</p></div>
+    </details>
+
+    <details>
+      <summary>No aparecen los pedidos nuevos</summary>
+      <div class="cuerpo">
+        <ol>
+          <li>Revisá el internet. En la caja, el puntito de arriba tiene que estar verde.</li>
+          <li>Recargá la página con <kbd>F5</kbd> (o <kbd>Ctrl</kbd> + <kbd>F5</kbd> para una recarga completa).</li>
+          <li>Si sigue igual, cerrá sesión y volvé a entrar.</li>
+        </ol>
+      </div>
+    </details>
+
+    <details>
+      <summary>El mozo no puede enviar el pedido</summary>
+      <div class="cuerpo">
+        <p>Casi siempre es el internet del celular o una sesión vencida. Probá recargar la página y volver a entrar. Si el problema sigue en todos los celulares, puede estar suspendido el servicio: comunicate con el proveedor (datos al final de esta página).</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>No me deja cobrar</summary>
+      <div class="cuerpo">
+        <ul>
+          <li>Verificá que haya un <b>turno abierto</b> (arriba tiene que decir TURNO # en verde).</li>
+          <li>En efectivo, el botón se desactiva si lo recibido es menor al total.</li>
+          <li>Si el pedido ya fue cobrado por otra caja, aparece un aviso y se desactiva el botón.</li>
+        </ul>
+      </div>
+    </details>
+
+    <details>
+      <summary>Cobré pero no salió el ticket</summary>
+      <div class="cuerpo"><p>Entrá a <b>Turno</b>, buscá el cobro en "Cobros del turno" y tocá <b>🖨</b> para reimprimirlo. Si el turno ya se cerró, el cobro figura en el cierre desde <b>Historial</b>.</p></div>
+    </details>
+
+    <details>
+      <summary>Se agotó un producto</summary>
+      <div class="cuerpo"><p>El dueño entra a <b>Productos</b> y pone el producto en <b>Oculto</b>. Desaparece para vender y, cuando vuelve, se activa de nuevo. No hace falta borrarlo.</p></div>
+    </details>
+
+    <details>
+      <summary>La caja no cuadra al cerrar</summary>
+      <div class="cuerpo">
+        <p>Revisá estas causas, que son las más comunes:</p>
+        <ul>
+          <li>Se sacó plata de la caja y no se anotó como <b>retiro o gasto</b>.</li>
+          <li>Se dio mal un vuelto.</li>
+          <li>Se cobró como "efectivo" un pago que fue por transferencia o tarjeta (o al revés).</li>
+        </ul>
+        <p>Anotá el motivo en <b>Observaciones</b> al cerrar. Queda impreso en el ticket del cierre.</p>
+      </div>
+    </details>
+  </section>
+
+  <div class="pie">
+    <div id="pieNombre"></div>
+    <div style="margin-top:6px">Sistema de gestión de restaurantes creado por <b>Humberto MONTALDI</b></div>
+    <div style="margin-top:2px">Soporte: <a href="tel:+542634302101">2634 302 101</a></div>
+  </div>
+</main>
+
+<script>
+  document.title = "Manual de uso - " + NOMBRE_LOCAL;
+  document.getElementById("titulo").textContent = "Manual de uso de " + NOMBRE_LOCAL;
+  document.getElementById("pieNombre").textContent = NOMBRE_LOCAL + " · Manual de uso";
+
+  // Buscador: muestra solo los temas que contienen la palabra y los abre
+  const norm = (s) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const input = document.getElementById("buscar");
+  const temas = [...document.querySelectorAll("details")];
+  const secciones = [...document.querySelectorAll("main section")];
+  const estadoInicial = temas.map((d) => d.open);
+
+  input.addEventListener("input", () => {
+    const q = norm(input.value.trim());
+    let hallados = 0;
+    temas.forEach((d, i) => {
+      if (!q) { d.style.display = ""; d.open = estadoInicial[i]; return; }
+      const coincide = norm(d.textContent).includes(q);
+      d.style.display = coincide ? "" : "none";
+      d.open = coincide;
+      if (coincide) hallados++;
+    });
+    secciones.forEach((s) => {
+      const visibles = [...s.querySelectorAll("details")].some((d) => d.style.display !== "none");
+      s.style.display = visibles ? "" : "none";
+    });
+    document.getElementById("sinResultados").style.display = q && !hallados ? "block" : "none";
+  });
+
+  function imprimirManual() {
+    const abiertos = temas.map((d) => d.open);
+    temas.forEach((d) => { d.open = true; d.style.display = ""; });
+    secciones.forEach((s) => { s.style.display = ""; });
+    window.print();
+    temas.forEach((d, i) => { d.open = abiertos[i]; });
+    input.dispatchEvent(new Event("input"));
+  }
+</script>
+</body>
+</html>
