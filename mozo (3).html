@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#1a1a1a">
+<title>Mozo - Viser Café</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root { --amarillo:#f5c518; --amarillo2:#d4a900; --negro:#0d0d0d; --gris:#1a1a1a; --card:#222; --surf:#2b2b2b; --borde:#333; --blanco:#f5f0e8; --verde:#25d366; --rojo:#e63b2e; --muted:#888; }
+  * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  body { font-family:system-ui,-apple-system,sans-serif; background:var(--negro); color:var(--blanco); min-height:100vh; padding-bottom:90px; }
+  button { font-family:inherit; cursor:pointer; border:none; font-weight:800; }
+  input, textarea { font-family:inherit; font-size:1rem; background:var(--surf); border:1px solid var(--borde); color:var(--blanco); border-radius:12px; padding:12px; width:100%; }
+  input:focus, textarea:focus { outline:none; border-color:var(--amarillo); }
+
+  /* Barra superior */
+  .barra { background:var(--gris); border-bottom:3px solid var(--amarillo); padding:12px 16px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:50; }
+  .barra h1 { font-size:1.1rem; color:var(--amarillo); letter-spacing:1px; }
+  .barra .sub { font-size:.75rem; color:var(--muted); }
+  .btn-chico { background:var(--surf); color:var(--blanco); border-radius:10px; padding:8px 12px; font-size:.8rem; border:1px solid var(--borde); }
+
+  /* Login */
+  .login { max-width:380px; margin:50px auto; padding:24px; background:var(--gris); border-radius:16px; display:flex; flex-direction:column; gap:12px; }
+  .login h2 { color:var(--amarillo); }
+  .error { color:var(--rojo); font-size:.85rem; min-height:1em; }
+  .btn-principal { background:var(--amarillo); color:#000; border-radius:50px; padding:15px; font-size:1rem; width:100%; }
+  .btn-principal:active { background:var(--amarillo2); }
+  .btn-principal:disabled { opacity:.4; }
+
+  /* Mesas */
+  .titulo { padding:16px 16px 4px; font-size:.8rem; color:var(--muted); text-transform:uppercase; letter-spacing:1px; font-weight:700; }
+  .mesas { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; padding:12px 16px; }
+  .mesa { aspect-ratio:1; border-radius:16px; background:var(--card); border:2px solid var(--borde); color:var(--blanco); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; }
+  .mesa .num { font-size:1.8rem; font-weight:800; }
+  .mesa .est { font-size:.65rem; text-transform:uppercase; letter-spacing:1px; color:var(--muted); }
+  .mesa.ocupada { border-color:var(--amarillo); }
+  .mesa.ocupada .est { color:var(--amarillo); }
+  .mesa.por_cobrar { border-color:var(--rojo); }
+  .mesa.por_cobrar .est { color:var(--rojo); }
+  .mesa.libre .est { color:var(--verde); }
+
+
+  /* Salones y plano */
+  .sal-tabs { display:flex; gap:8px; overflow-x:auto; padding:8px 0; scrollbar-width:none; }
+  .sal-tab { flex-shrink:0; background:var(--surf); color:var(--muted); border:2px solid var(--surf); border-radius:50px; padding:8px 18px; font-size:.85rem; }
+  .sal-tab.on { background:var(--amarillo); border-color:var(--amarillo); color:#000; }
+  .plano-wrap { overflow:auto; border:1px dashed var(--borde); border-radius:14px; background:var(--gris); }
+  .plano-sz { position:relative; }
+  .plano { position:absolute; left:0; top:0; width:900px; height:560px; transform-origin:0 0; background-image:radial-gradient(#333 1px,transparent 1px); background-size:20px 20px; }
+  .mesa-p { position:absolute; width:80px; height:80px; border-radius:16px; background:var(--card); border:2px solid var(--borde); color:var(--blanco); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; padding:0; }
+  .mesa-p .num { font-size:1.5rem; font-weight:800; line-height:1; }
+  .mesa-p .est { font-size:.55rem; text-transform:uppercase; letter-spacing:.5px; color:var(--muted); }
+  .mesa-p.ocupada { border-color:var(--amarillo); } .mesa-p.ocupada .est { color:var(--amarillo); }
+  .mesa-p.por_cobrar { border-color:var(--rojo); } .mesa-p.por_cobrar .est { color:var(--rojo); }
+  .mesa-p.libre .est { color:var(--verde); }
+  .mesa-p.unida { border-style:dashed; box-shadow:0 0 0 3px rgba(245,197,24,.25); }
+  .mesa-p.sel { outline:3px solid var(--blanco); outline-offset:2px; }
+  .unir-bar { display:flex; gap:8px; align-items:center; padding:6px 0; font-size:.85rem; color:var(--muted); flex-wrap:wrap; }
+  /* Colores: el sector va en el fondo y el borde; el estado rellena la mesa completa */
+  .sal-tab { border-color:var(--c); }
+  .sal-tab.on { background:var(--c); border-color:var(--c); color:#fff; }
+  .mesa-p { border:3px solid var(--sal); color:#fff; }
+  .mesa-p .est { color:inherit; opacity:.9; }
+  .mesa-p.libre { background:#1e7a43; }
+  .mesa-p.ocupada { background:#f5c518; color:#000; border-color:var(--sal); }
+  .mesa-p.por_cobrar { background:#e63b2e; border-color:var(--sal); }
+  .mesa-p.libre .est, .mesa-p.ocupada .est, .mesa-p.por_cobrar .est { color:inherit; }
+
+  /* Toma de pedido */
+  .tabs { display:flex; gap:8px; overflow-x:auto; padding:12px 16px 4px; scrollbar-width:none; }
+  .tabs::-webkit-scrollbar { display:none; }
+  .tab { flex-shrink:0; background:var(--gris); color:var(--muted); border:2px solid var(--surf); border-radius:50px; padding:8px 18px; font-size:.85rem; }
+  .tab.activo { background:var(--amarillo); border-color:var(--amarillo); color:#000; }
+
+  .productos { padding:8px 16px; display:flex; flex-direction:column; gap:10px; }
+  .prod { display:flex; align-items:center; gap:12px; background:var(--card); border:1px solid var(--borde); border-radius:14px; padding:10px; }
+  .prod img { width:56px; height:56px; border-radius:10px; object-fit:cover; flex-shrink:0; background:var(--surf); }
+  .prod .info { flex:1; min-width:0; }
+  .prod .nom { font-weight:800; font-size:.95rem; }
+  .prod .precio { color:var(--amarillo); font-weight:800; font-size:.9rem; margin-top:2px; }
+  .cant { display:flex; align-items:center; gap:8px; }
+  .cant button { width:38px; height:38px; border-radius:50%; background:var(--surf); color:var(--blanco); font-size:1.2rem; border:2px solid var(--surf); }
+  .cant button.mas { background:var(--amarillo); border-color:var(--amarillo); color:#000; }
+  .cant span { min-width:22px; text-align:center; font-weight:800; font-size:1.05rem; }
+
+  /* Barra inferior */
+  .pie { position:fixed; bottom:0; left:0; right:0; background:var(--gris); border-top:2px solid var(--surf); padding:12px 16px; display:flex; gap:10px; z-index:60; }
+  .pie .btn-principal { flex:1; }
+  .btn-sec { background:var(--surf); color:var(--blanco); border-radius:50px; padding:15px 20px; border:1px solid var(--borde); }
+
+  /* Resumen */
+  .resumen { padding:12px 16px; display:flex; flex-direction:column; gap:10px; }
+  .linea { background:var(--card); border:1px solid var(--borde); border-radius:14px; padding:12px; display:flex; flex-direction:column; gap:8px; }
+  .linea .fila { display:flex; justify-content:space-between; align-items:center; gap:8px; font-weight:700; }
+  .linea input { padding:9px 12px; font-size:.9rem; }
+  .total-box { background:var(--card); border:1px solid var(--borde); border-radius:14px; padding:14px; display:flex; justify-content:space-between; font-size:1.2rem; font-weight:800; color:var(--amarillo); }
+  label.campo { font-size:.75rem; color:var(--muted); text-transform:uppercase; letter-spacing:1px; font-weight:700; }
+
+  /* Pedidos de la mesa */
+  .previo { margin:8px 16px; background:rgba(245,197,24,.08); border:1px solid var(--amarillo); border-radius:14px; padding:12px; font-size:.88rem; }
+  .previo b { color:var(--amarillo); }
+  .previo li { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .quitar { background:transparent; color:var(--rojo); border:1px solid var(--rojo); border-radius:8px; padding:2px 9px; font-size:.8rem; flex-shrink:0; }
+  .buscador { position:relative; padding:12px 16px 0; }
+  .buscador .lupa { position:absolute; left:28px; top:calc(50% + 6px); transform:translateY(-50%); pointer-events:none; }
+  .buscador input { width:100%; background:var(--surf); border:1px solid var(--borde); color:var(--blanco); border-radius:50px; padding:12px 16px 12px 42px; font-size:1rem; }
+  .buscador input:focus { outline:none; border-color:var(--amarillo); }
+  .previo ul { list-style:none; margin-top:6px; display:flex; flex-direction:column; gap:2px; }
+
+  .aviso { position:fixed; top:70px; left:50%; transform:translateX(-50%); background:var(--verde); color:#000; padding:12px 22px; border-radius:50px; font-weight:800; z-index:100; box-shadow:0 4px 20px rgba(0,0,0,.5); animation:bajar .3s; }
+  .aviso.mal { background:var(--rojo); color:#fff; }
+  @keyframes bajar { from { opacity:0; transform:translate(-50%,-14px); } to { opacity:1; transform:translate(-50%,0); } }
+  .vacio { text-align:center; color:var(--muted); padding:40px 16px; }
+</style>
+</head>
+<body>
+
+<script>
+  // Pegá acá los datos de tu proyecto (Supabase > Settings > API)
+  const SUPABASE_URL = "https://xgiitfsbdatsxcdxstyz.supabase.co";
+  const SUPABASE_ANON_KEY = "sb_publishable_IaZ_-mUP2e60T0vZ9x3dTQ_qpd1lr9Q";
+</script>
+
+<div id="app"></div>
+
+<script>
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const $app = document.getElementById("app");
+const dinero = (n) => "$" + Number(n).toLocaleString("es-AR");
+
+const estado = {
+  usuario: null, perfil: null,
+  vista: "login",            // login | mesas | pedido | resumen
+  mesas: [], salones: [], salonSel: null, unir: null, categorias: [], productos: [],
+  mesa: null, catActiva: null,
+  carrito: {},               // { productoId: { producto, cantidad, nota } }
+  notas: "", previo: [], busca: "", enviando: false, error: ""
+};
+
+// ---------------- Avisos ----------------
+function aviso(texto, mal = false) {
+  const d = document.createElement("div");
+  d.className = "aviso" + (mal ? " mal" : "");
+  d.textContent = texto;
+  document.body.appendChild(d);
+  setTimeout(() => d.remove(), 2400);
+}
+
+// ---------------- Sesión ----------------
+async function ingresar() {
+  const correo = document.getElementById("correo").value;
+  const clave = document.getElementById("clave").value;
+  const { data, error } = await sb.auth.signInWithPassword({ email: correo, password: clave });
+  if (error) { estado.error = "Correo o contraseña incorrectos"; return dibujar(); }
+  await cargarSesion(data.user);
+}
+
+async function cargarSesion(user) {
+  const { data: perfil } = await sb.from("perfiles").select("*").eq("id", user.id).single();
+  if (!perfil || !["mozo", "dueno"].includes(perfil.rol)) {
+    await sb.auth.signOut();
+    estado.error = "Esta cuenta no es de mozo";
+    estado.vista = "login";
+    return dibujar();
+  }
+  estado.usuario = user; estado.perfil = perfil; estado.error = "";
+  await Promise.all([cargarMesas(), cargarMenu()]);
+  estado.vista = "mesas";
+  dibujar();
+  escucharMesas();
+}
+
+async function salir() { await sb.auth.signOut(); location.reload(); }
+
+// ---------------- Datos ----------------
+async function cargarMesas() { await cargarMesasSalones(); }
+
+// ---------------- Salones y mesas unidas ----------------
+const principalDe = (m) => (m.unida_a ? (estado.mesas.find((x) => x.id === m.unida_a) || m) : m);
+function nombreMesa(id) {
+  const m = estado.mesas.find((x) => x.id === Number(id)); if (!m) return "?";
+  const p = principalDe(m);
+  return [p.numero, ...estado.mesas.filter((x) => x.unida_a === p.id).map((x) => x.numero)].join(" + ");
+}
+async function cargarMesasSalones() {
+  const [m, s] = await Promise.all([
+    sb.from("mesas").select("*").order("numero"),
+    sb.from("salones").select("*").order("orden")
+  ]);
+  if (!m.error) estado.mesas = m.data || [];
+  estado.salones = s.error ? [] : (s.data || []);
+}
+const COLORES_SALON = ["#3b82f6", "#a855f7", "#ec4899", "#06b6d4", "#f97316", "#6366f1", "#14b8a6", "#c084fc"];
+const colorSalon = (id) => COLORES_SALON[Math.max(0, estado.salones.findIndex((x) => x.id === id)) % COLORES_SALON.length];
+function irSalon(id) { estado.salonSel = id; dibujar(); }
+function planoHTML(resaltadas) {
+  const sal = estado.salones.find((x) => x.id === estado.salonSel) || estado.salones[0];
+  if (!sal) return "";
+  estado.salonSel = sal.id;
+  const escala = Math.max(0.7, Math.min(1, (window.innerWidth - 32) / 900));
+  const nom = { libre: "Libre", ocupada: "Ocupada", por_cobrar: "Por cobrar" };
+  const tabs = estado.salones.map((x) => `<button class="sal-tab ${x.id === sal.id ? "on" : ""}" style="--c:${colorSalon(x.id)}" onclick="irSalon(${x.id})">${x.nombre.replace(/</g, "&lt;")}</button>`).join("");
+  const mesas = estado.mesas.filter((m) => m.salon_id === sal.id).map((m) => {
+    const p = principalDe(m);
+    const unida = p.id !== m.id || estado.mesas.some((x) => x.unida_a === m.id);
+    const sel = (resaltadas || []).includes(p.id) || (resaltadas || []).includes(m.id);
+    return `<button class="mesa-p ${p.estado} ${unida ? "unida" : ""} ${sel ? "sel" : ""}" style="left:${m.pos_x}px;top:${m.pos_y}px" onclick="tocarMesa(${m.id})">
+      <span class="num">${m.numero}</span><span class="est">${p.id !== m.id ? "con " + p.numero : (nom[p.estado] || p.estado)}</span></button>`;
+  }).join("");
+  return `<div class="sal-tabs">${tabs}</div>
+    <div class="plano-wrap" style="--sal:${colorSalon(sal.id)};background-color:${colorSalon(sal.id)}33"><div class="plano-sz" style="width:${900 * escala}px;height:${560 * escala}px"><div class="plano" style="transform:scale(${escala})">${mesas}</div></div></div>`;
+}
+function barraUnir() {
+  return estado.unir
+    ? `<div class="unir-bar"><span>Tocá las mesas a unir (${estado.unir.length})</span><button class="btn-chico" onclick="confirmarUnion()">✔ Unir</button><button class="btn-chico" onclick="cancelarUnir()">Cancelar</button></div>`
+    : `<div class="unir-bar"><button class="btn-chico" onclick="modoUnir()">🔗 Unir mesas</button></div>`;
+}
+function modoUnir() { estado.unir = []; dibujar(); }
+function cancelarUnir() { estado.unir = null; dibujar(); }
+function tocarMesa(id) {
+  const m = estado.mesas.find((x) => x.id === id); if (!m) return;
+  const pid = principalDe(m).id;
+  if (estado.unir) {
+    const i = estado.unir.indexOf(pid);
+    if (i >= 0) estado.unir.splice(i, 1); else estado.unir.push(pid);
+    return dibujar();
+  }
+  elegirMesa(pid);
+}
+async function confirmarUnion() {
+  const ids = estado.unir || [];
+  if (ids.length < 2) return aviso("Elegí al menos 2 mesas", true);
+  const ms = ids.map((id) => estado.mesas.find((m) => m.id === id));
+  const ocup = ms.filter((m) => m.estado !== "libre");
+  if (ocup.length > 1) return aviso("Solo una de las mesas puede tener pedido abierto", true);
+  const prin = ocup[0] || ms.find((m) => estado.mesas.some((x) => x.unida_a === m.id)) || ms[0];
+  const otros = ms.filter((m) => m.id !== prin.id).map((m) => m.id);
+  const mover = [...otros, ...estado.mesas.filter((x) => otros.includes(x.unida_a)).map((x) => x.id)];
+  const { error } = await sb.from("mesas").update({ unida_a: prin.id }).in("id", mover);
+  if (error) return aviso("No se pudo unir. ¿Ejecutaste salones_mesas.sql?", true);
+  estado.unir = null; await cargarMesasSalones();
+  aviso("🔗 Mesas unidas: " + nombreMesa(prin.id)); dibujar();
+}
+async function separarMesas(id) {
+  const p = estado.mesas.find((x) => x.id === id);
+  if (p && p.estado !== "libre" && !confirm("La mesa tiene un pedido abierto. El pedido queda en la mesa " + p.numero + " y las demás quedan libres. ¿Separar?")) return;
+  await sb.from("mesas").update({ unida_a: null }).eq("unida_a", id);
+  await cargarMesasSalones(); aviso("Mesas separadas"); dibujar();
+}
+
+
+async function cargarMenu() {
+  const [c, p] = await Promise.all([
+    sb.from("categorias").select("*").order("orden"),
+    sb.from("productos").select("*").eq("disponible", true).order("id")
+  ]);
+  estado.categorias = c.data || [];
+  estado.productos = p.data || [];
+  estado.catActiva = estado.categorias[0]?.id ?? null;
+}
+
+function escucharMesas() {
+  sb.channel("mesas-mozo")
+    .on("postgres_changes", { event: "*", schema: "public", table: "mesas" }, async () => {
+      await cargarMesas();
+      if (estado.vista === "mesas") dibujar();
+    }).subscribe();
+}
+
+async function cargarPrevio(mesaId) {
+  const { data } = await sb.from("pedidos")
+    .select("id, creado_en, pedido_items(id, nombre, cantidad)")
+    .eq("mesa_id", mesaId).eq("tipo", "mesa")
+    .in("estado", ["nuevo", "en_preparacion", "listo"])
+    .order("creado_en");
+  estado.previo = data || [];
+}
+
+// ---------------- Navegación ----------------
+async function elegirMesa(id) {
+  estado.mesa = principalDe(estado.mesas.find((m) => m.id === id)); id = estado.mesa.id;
+  estado.carrito = {}; estado.notas = ""; estado.busca = "";
+  await cargarPrevio(id);
+  estado.vista = "pedido";
+  dibujar();
+}
+
+function volverMesas() { estado.vista = "mesas"; estado.mesa = null; dibujar(); }
+function verResumen() { estado.vista = "resumen"; dibujar(); }
+function volverPedido() { estado.vista = "pedido"; dibujar(); }
+
+// ---------------- Carrito ----------------
+function sumar(id) {
+  const p = estado.productos.find((x) => x.id === id);
+  const l = estado.carrito[id] || { producto: p, cantidad: 0, nota: "" };
+  l.cantidad++; estado.carrito[id] = l; dibujar();
+}
+function restar(id) {
+  const l = estado.carrito[id]; if (!l) return;
+  l.cantidad--; if (l.cantidad <= 0) delete estado.carrito[id]; dibujar();
+}
+function quitarUna(id) {
+  if (document.activeElement) document.activeElement.blur();
+  const l = estado.carrito[id]; if (!l) return;
+  l.cantidad--; if (l.cantidad <= 0) delete estado.carrito[id];
+  if (!lineas().length) estado.vista = "pedido";
+  dibujar();
+}
+function quitarLinea(id) {
+  if (document.activeElement) document.activeElement.blur();
+  delete estado.carrito[id];
+  if (!lineas().length) estado.vista = "pedido";
+  dibujar();
+}
+function notaLinea(id, texto) { if (estado.carrito[id]) estado.carrito[id].nota = texto; }
+function cambiarCat(id) { estado.catActiva = id; estado.busca = ""; dibujar(); }
+
+const lineas = () => Object.values(estado.carrito);
+const cantidadTotal = () => lineas().reduce((s, l) => s + l.cantidad, 0);
+const totalPedido = () => lineas().reduce((s, l) => s + l.cantidad * Number(l.producto.precio), 0);
+
+// ---------------- Enviar a cocina ----------------
+async function enviarACocina() {
+  if (estado.enviando || !cantidadTotal()) return;
+  estado.enviando = true; dibujar();
+  try {
+    const total = totalPedido();
+    const { data: pedido, error } = await sb.from("pedidos").insert({
+      tipo: "mesa", estado: "nuevo", mesa_id: estado.mesa.id, mozo_id: estado.usuario.id,
+      notas: estado.notas || null, subtotal: total, total, costo_delivery: 0
+    }).select().single();
+    if (error) throw error;
+
+    const items = lineas().map((l) => ({
+      pedido_id: pedido.id, producto_id: l.producto.id, nombre: l.producto.nombre,
+      precio_unitario: l.producto.precio, cantidad: l.cantidad, nota: l.nota || null
+    }));
+    const { error: e2 } = await sb.from("pedido_items").insert(items);
+    if (e2) throw e2;
+
+    await sb.from("mesas").update({ estado: "ocupada" }).eq("id", estado.mesa.id);
+    aviso("✅ Pedido enviado a cocina");
+    await cargarMesas();
+    estado.vista = "mesas"; estado.mesa = null; estado.carrito = {};
+  } catch (e) {
+    aviso("No se pudo enviar. Probá de nuevo", true);
+  }
+  estado.enviando = false; dibujar();
+}
+
+async function cambiarEstadoMesa(nuevo) {
+  await sb.from("mesas").update({ estado: nuevo }).eq("id", estado.mesa.id);
+  if (nuevo === "libre") await sb.from("mesas").update({ unida_a: null }).eq("unida_a", estado.mesa.id);
+  await cargarMesas();
+  aviso(nuevo === "libre" ? "Mesa liberada" : "Mesa marcada para cobrar");
+  volverMesas();
+}
+
+// ---------------- Dibujo ----------------
+function barra(sub) {
+  return `<div class="barra">
+    <div><h1>🍔 MOZO</h1><div class="sub">${sub}</div></div>
+    <button class="btn-chico" onclick="salir()">Salir</button>
+  </div>`;
+}
+
+function vistaLogin() {
+  return `<div class="login">
+    <h2>🍔 Acceso mozos</h2>
+    <p style="color:var(--muted);font-size:.9rem">Ingresá con tu cuenta de mozo.</p>
+    <input id="correo" type="email" placeholder="Correo" autocomplete="username">
+    <input id="clave" type="password" placeholder="Contraseña" autocomplete="current-password">
+    <button class="btn-principal" onclick="ingresar()">Ingresar</button>
+    <div class="error">${estado.error}</div>
+  </div>`;
+}
+
+function vistaMesas() {
+  if (!estado.salones.length) return vistaMesasGrilla();
+  return barra(`Hola, ${estado.perfil.nombre}`) +
+    `<div class="titulo">Elegí una mesa</div>
+     <div style="padding:0 16px 16px">${barraUnir()}${planoHTML(estado.unir || [])}</div>`;
+}
+
+function vistaMesasGrilla() {
+  const nombres = { libre: "Libre", ocupada: "Ocupada", por_cobrar: "Por cobrar" };
+  return barra(`Hola, ${estado.perfil.nombre}`) +
+    `<div class="titulo">Elegí una mesa</div>
+     <div class="mesas">${estado.mesas.map((m) => `
+       <button class="mesa ${m.estado}" onclick="elegirMesa(${m.id})">
+         <span class="num">${m.numero}</span><span class="est">${nombres[m.estado]}</span>
+       </button>`).join("")}</div>`;
+}
+
+const normTxt = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+function htmlProductos() {
+  const q = normTxt(estado.busca.trim());
+  const prods = q
+    ? estado.productos.filter((p) => normTxt(p.nombre).includes(q) || normTxt(p.descripcion).includes(q))
+    : estado.productos.filter((p) => p.categoria_id === estado.catActiva);
+  return prods.length ? prods.map((p) => {
+      const q = estado.carrito[p.id]?.cantidad || 0;
+      return `<div class="prod">
+        ${p.imagen_url ? `<img src="${p.imagen_url}" alt="">` : `<img alt="">`}
+        <div class="info"><div class="nom">${p.nombre}</div><div class="precio">${dinero(p.precio)}</div></div>
+        <div class="cant">
+          ${q ? `<button onclick="restar(${p.id})">−</button><span>${q}</span>` : ""}
+          <button class="mas" onclick="sumar(${p.id})">+</button>
+        </div></div>`;
+    }).join("") : `<div class="vacio">${q ? "No se encontró ningún producto" : "No hay productos en esta categoría"}</div>`;
+}
+function buscar(v) { estado.busca = v; const l = document.getElementById("listaProd"); if (l) l.innerHTML = htmlProductos(); }
+async function quitarItem(id, cant) {
+  const it = estado.previo.flatMap((p) => p.pedido_items).find((i) => i.id === id); if (!it) return;
+  const n = cant || it.cantidad;
+  if (!confirm(`¿Quitar ${n}x ${it.nombre} de la mesa? Ya se había enviado a cocina.`)) return;
+  const { error } = await sb.rpc("eliminar_item", { p_item: id, p_cantidad: cant || null });
+  if (error) return aviso("No se pudo quitar. ¿Ejecutaste eliminar_items.sql?", true);
+  aviso("Producto quitado");
+  await cargarPrevio(estado.mesa.id); await cargarMesas();
+  estado.mesa = estado.mesas.find((m) => m.id === estado.mesa.id) || estado.mesa;
+  if (!estado.previo.length && estado.mesa.estado === "libre") return volverMesas();
+  dibujar();
+}
+
+function vistaPedido() {
+  const prods = estado.productos.filter((p) => p.categoria_id === estado.catActiva);
+  const previo = estado.previo.length ? `<div class="previo">
+      <b>Ya enviado a cocina:</b>
+      <ul>${estado.previo.flatMap((p) => p.pedido_items).map((i) => `<li><span>${i.cantidad}x ${i.nombre}</span><span style="display:flex;gap:6px">${i.cantidad > 1 ? `<button class="quitar" onclick="quitarItem(${i.id},1)" title="Quitar una unidad">−1</button>` : ""}<button class="quitar" onclick="quitarItem(${i.id})" title="Quitar todo">✕</button></span></li>`).join("")}</ul>
+    </div>` : "";
+  const acciones = estado.mesa.estado !== "libre" ? `
+    <div style="display:flex;gap:8px;padding:4px 16px">
+      ${estado.mesa.estado === "ocupada" ? `<button class="btn-chico" style="flex:1" onclick="cambiarEstadoMesa('por_cobrar')">💵 Pedir cuenta</button>` : ""}
+      <button class="btn-chico" style="flex:1" onclick="cambiarEstadoMesa('libre')">✔ Liberar mesa</button>
+    </div>` : "";
+  const hijas = estado.mesas.filter((x) => x.unida_a === estado.mesa.id);
+  const sep = hijas.length
+    ? `<div style="padding:4px 16px"><button class="btn-chico" onclick="separarMesas(${estado.mesa.id}).then(volverMesas)">✂ Separar mesas</button></div>` : "";
+  const n = cantidadTotal();
+  return barra(`Mesa ${nombreMesa(estado.mesa.id)}`) + previo + acciones + sep + `
+    <div class="buscador"><span class="lupa">🔍</span><input type="search" placeholder="Buscar producto" value="${estado.busca.replace(/"/g, "&quot;")}" oninput="buscar(this.value)"></div>
+    <div class="tabs">${estado.categorias.map((c) =>
+      `<button class="tab ${c.id === estado.catActiva && !estado.busca.trim() ? "activo" : ""}" onclick="cambiarCat(${c.id})">${c.nombre}</button>`).join("")}</div>
+    <div class="productos" id="listaProd">${htmlProductos()}</div>
+    <div class="pie">
+      <button class="btn-sec" onclick="volverMesas()">← Mesas</button>
+      <button class="btn-principal" ${n ? "" : "disabled"} onclick="verResumen()">Revisar pedido${n ? ` (${n}) · ${dinero(totalPedido())}` : ""}</button>
+    </div>`;
+}
+
+function vistaResumen() {
+  return barra(`Mesa ${estado.mesa.numero} · Resumen`) + `
+    <div class="resumen">
+      ${lineas().map((l) => `<div class="linea">
+        <div class="fila"><span>${l.cantidad}x ${l.producto.nombre}</span><span>${dinero(l.cantidad * l.producto.precio)} ${l.cantidad > 1 ? `<button class="quitar" onclick="quitarUna(${l.producto.id})" title="Quitar una unidad">−1</button>` : ""} <button class="quitar" onclick="quitarLinea(${l.producto.id})" title="Quitar todo">✕</button></span></div>
+        <input placeholder="Aclaración (sin cebolla, punto de cocción...)" value="${l.nota.replace(/"/g, "&quot;")}" oninput="notaLinea(${l.producto.id}, this.value)">
+      </div>`).join("")}
+      <label class="campo">Notas generales para cocina</label>
+      <textarea rows="2" placeholder="Opcional" oninput="estado.notas=this.value">${estado.notas}</textarea>
+      <div class="total-box"><span>TOTAL</span><span>${dinero(totalPedido())}</span></div>
+    </div>
+    <div class="pie">
+      <button class="btn-sec" onclick="volverPedido()">← Agregar</button>
+      <button class="btn-principal" ${estado.enviando ? "disabled" : ""} onclick="enviarACocina()">${estado.enviando ? "Enviando…" : "Enviar a cocina 🔥"}</button>
+    </div>`;
+}
+
+function dibujar() {
+  // Conserva el foco al escribir en un campo
+  const activo = document.activeElement;
+  if (activo && (activo.tagName === "INPUT" || activo.tagName === "TEXTAREA") && estado.vista === "resumen") return;
+  const vistas = { login: vistaLogin, mesas: vistaMesas, pedido: vistaPedido, resumen: vistaResumen };
+  $app.innerHTML = vistas[estado.vista]();
+}
+
+// ---------------- Arranque ----------------
+(async function () {
+  dibujar();
+  const { data } = await sb.auth.getSession();
+  if (data.session) await cargarSesion(data.session.user);
+})();
+</script>
+</body>
+</html>
